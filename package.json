@@ -9,16 +9,16 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "i18next": "^27.2.9",
+    "i18next": "^27.2.10",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-i18next": "^18.0.3",
     "react-router-dom": "^7.18.7",
-    "recharts": "^3.11.1",
+    "recharts": "^3.11.2",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
-    "@types/react": "^19.3.2",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "typescript": "^7.0.2",

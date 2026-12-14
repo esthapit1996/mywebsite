@@ -487,11 +487,18 @@ export interface GoCrumbsResult {
 
 export type SantaStatus = 'draft' | 'sent' | 'recorded';
 
+// The address check ("Check addresses"), kept by email across years: unchecked, pending (notice
+// sent, no bounce read yet), ok (no bounce came back) or bounced
+export type SantaAddressStatus = 'unchecked' | 'pending' | 'ok' | 'bounced';
+
 export interface SantaParticipant {
   id: number;
   name: string;
   email: string;
   emailed_at: string | null;
+  address_status: SantaAddressStatus;
+  address_checked_at: string | null;
+  address_bounce?: string; // the mail server's answer, when it bounced
 }
 
 // A year's editable email. Placeholders: {name} (the giver), {recipient}, {year}, {budget},
@@ -545,6 +552,17 @@ export interface SantaPreview {
   subject: string;
   html: string;
   text: string;
+}
+
+export interface SantaCheckResult {
+  event: SantaEvent;
+  sent: number;
+  failed: string[];
+}
+
+export interface SantaScanResult {
+  read: boolean; // false when no check was waiting, so the inbox wasn't read
+  bounced: number;
 }
 
 export interface SantaSendResult {

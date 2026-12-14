@@ -110,7 +110,7 @@ Main landing page after login.
 
 | Feature | Description |
 |---------|-------------|
-| **Debt Overview** | Per-person debts across all groups, summed from each group's simplified balances (the group pages' who-pays-whom), so the dashboard always matches the groups. The title shows your net total: (You owe X in total) in red, (You are owed X in total) in green, or (All debts settled). Expanding a person lists the amount per group; each line opens that group |
+| **Debt Overview** | Per-person debts across all groups, summed from each group's simplified balances (the group pages' who-pays-whom), so the dashboard always matches the groups. The title shows your net total: (You owe X in total) in red, (You are owed X in total) in green, or (All debts settled). Expanding a person lists the amount per group (opens the group) and, under it, the open expenses between you two in that group, newest first, with their date and what is left of the share (each opens the expense). When the group's simplification routes debts through other members, the expenses don't add up to the group amount and a note says so |
 | **Feature cards** | GoCrumbs card, then the GopherStash card, below the debt overview; each opens its page (`FeatureCard`) |
 | **My Groups** | All groups the user belongs to, in their own order (`SortableGroupList`). Tap a group to open it; hold it (~0.3 s) and drag up or down to reorder, on touch and mouse; Alt + ↑/↓ moves the focused group. The new order shows at once and is saved per user (`PUT /groups/order`); if saving fails the old order comes back with an error |
 | **Create Group** | Modal with name, description, emoji picker, member selection |

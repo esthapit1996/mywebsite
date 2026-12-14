@@ -158,6 +158,15 @@ export interface DebtDetailItem {
   group_id: number;
   group_name: string;
   amount: number; // positive = they owe you, negative = you owe them
+  expenses: DebtExpense[]; // open expenses between you two in this group, newest first
+}
+
+// One expense between you and another user with a share not yet paid back
+export interface DebtExpense {
+  expense_id: number;
+  description: string;
+  amount: number; // what is left of the share: positive = they owe you, negative = you owe them
+  created_at: string;
 }
 
 // ============================================

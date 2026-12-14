@@ -5,19 +5,14 @@ import { LANGUAGES } from '../i18n/i18n';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import logo from '../images/GopherDebt_Mascot.png';
-
-const greetingKeys = [
-  'login.greeting1', 'login.greeting2', 'login.greeting3', 'login.greeting4',
-  'login.greeting5', 'login.greeting6', 'login.greeting7', 'login.greeting8',
-  'login.greeting9', 'login.greeting10',
-];
+import { randomGreetingKey } from '../constants/greetings';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [greetingKey] = useState(() => greetingKeys[Math.floor(Math.random() * greetingKeys.length)]);
+  const [greetingKey] = useState(randomGreetingKey);
   const { login } = useAuth();
   const { theme, setTheme, currentTheme, themes } = useTheme();
   const { t, i18n } = useTranslation();

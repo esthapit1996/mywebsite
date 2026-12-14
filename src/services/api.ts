@@ -35,6 +35,8 @@ import type {
   SantaEmailContent,
   SantaEvent,
   SantaEventInput,
+  SantaCheckResult,
+  SantaScanResult,
   SantaOrganizer,
   SantaPreview,
   SantaPreviewInput,
@@ -690,6 +692,16 @@ class ApiService {
   // Who a test send can go to
   async getSantaOrganizers(): Promise<ApiResponse<SantaOrganizer[]>> {
     return this.request<SantaOrganizer[]>('/santa/organizers');
+  }
+
+  // Emails a short notice with no names to each participant whose address isn't checked yet (or bounced)
+  async checkSantaAddresses(id: number): Promise<ApiResponse<SantaCheckResult>> {
+    return this.request<SantaCheckResult>(`/santa/events/${id}/check-addresses`, { method: 'POST' });
+  }
+
+  // Reads the sending account's inbox for bounces to the checks still waiting
+  async scanSantaBounces(): Promise<ApiResponse<SantaScanResult>> {
+    return this.request<SantaScanResult>('/santa/bounces/scan', { method: 'POST' });
   }
 
   // Draws, locks the year and emails everyone

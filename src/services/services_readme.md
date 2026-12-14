@@ -258,6 +258,21 @@ async request(endpoint, options = {}) {
 
 ---
 
+### Secret Santa Methods (organizers only)
+
+| Method | Parameters | HTTP | Endpoint | Description |
+|--------|------------|------|----------|-------------|
+| `getSantaEvents` | - | GET | `/santa/events` | Every year, newest first, with participants and `my_recipient` (the caller's own person) |
+| `createSantaEvent` | `input: SantaEventInput` | POST | `/santa/events` | New draft year |
+| `recordSantaEvent` | `input: SantaEventInput` | POST | `/santa/events/record` | A past year drawn elsewhere; each participant needs `gives_to` (an email) |
+| `updateSantaEvent` | `id, input: SantaEventInput` | PUT | `/santa/events/:id` | Edit a draft |
+| `deleteSantaEvent` | `id` | DELETE | `/santa/events/:id` | Delete a year |
+| `testSendSanta` | `id` | POST | `/santa/events/:id/test-send` | Every letter to the caller, marked `[TEST]`, from a made-up draw; nothing saved |
+| `sendSanta` | `id` | POST | `/santa/events/:id/send` | Draw, lock and email everyone; `failed` lists names whose email didn't go out |
+| `resendSanta` | `id, participantId` | POST | `/santa/events/:id/participants/:participantId/resend` | Email one person again, same name |
+
+---
+
 ### Access Control Methods (Founder Only)
 
 | Method | Parameters | HTTP | Endpoint | Description |

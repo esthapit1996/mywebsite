@@ -73,7 +73,7 @@ src/
 ├── pages/
 │   ├── Login.tsx         # Login form
 │   ├── Register.tsx      # Registration form
-│   ├── Dashboard.tsx     # Home — groups, debt overview, GopherStash card
+│   ├── Dashboard.tsx     # Home — groups, debt overview, GoCrumbs and GopherStash cards
 │   ├── GroupDetail.tsx   # Group expenses, balances, settlements, activity
 │   ├── GopherStash.tsx   # Personal expense tracker with charts
 │   ├── GoWish.tsx        # Shared wish groups + personal wishlist

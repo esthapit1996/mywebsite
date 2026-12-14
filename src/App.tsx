@@ -240,12 +240,6 @@ function Header(): JSX.Element | null {
                 </button>
                 <button 
                   className="user-menu-item"
-                  onClick={() => handleNavigation(GOCRUMBS_ROUTE)}
-                >
-                  {t('header.goCrumbs')}
-                </button>
-                <button 
-                  className="user-menu-item"
                   onClick={() => handleNavigation('/suggestions')}
                 >
                   {t('header.suggestionBox')}

@@ -7,6 +7,7 @@ import { useCurrency } from '../context/CurrencyContext';
 import Avatar from '../components/Avatar';
 import GroupEmojiPicker from '../components/GroupEmojiPicker';
 import LoadingSpinner from '../components/LoadingSpinner';
+import SortableGroupList from '../components/SortableGroupList';
 import { GOCRUMBS_ROUTE } from '../constants/gocrumbs';
 import type { Group, User, DebtOverviewItem, DebtDetailItem } from '../types';
 
@@ -89,6 +90,19 @@ export default function Dashboard() {
       setError(err instanceof Error ? err.message : t('dashboard.failedLoadGroups'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Shows the new order at once and saves it; puts the old order back if saving fails
+  const reorderGroups = async (next: Group[]) => {
+    const previous = groups;
+    setGroups(next);
+    setError('');
+    try {
+      await api.reorderGroups(next.map(g => g.id));
+    } catch (err) {
+      setGroups(previous);
+      setError(err instanceof Error ? err.message : t('dashboard.failedSaveOrder'));
     }
   };
 
@@ -383,21 +397,7 @@ export default function Dashboard() {
             <p>{t('dashboard.noGroupsDesc')}</p>
           </div>
         ) : (
-          <ul className="list">
-            {groups.map((group) => (
-              <li key={group.id} className="list-item">
-                <Link to={`/groups/${group.id}`} style={{ flex: 1, textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{ fontSize: '1.5rem' }}>{group.emoji || '💰'}</span>
-                  <div style={{ flex: 1 }}>
-                    <div className="list-item-title">{group.name}</div>
-                    {group.description && (
-                      <div className="list-item-subtitle">{group.description}</div>
-                    )}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <SortableGroupList groups={groups} onReorder={reorderGroups} />
         )}
       </div>
 

@@ -105,6 +105,8 @@
     "creating": "Creating...",
     "createGroup": "Create Group",
     "failedLoadGroups": "Failed to load groups",
+    "failedSaveOrder": "Failed to save the group order",
+    "reorderHint": "Hold and drag to reorder",
     "failedCreateGroup": "Failed to create group",
     "failedLoadDebt": "Failed to load debt overview"
   },

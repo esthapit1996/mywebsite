@@ -214,6 +214,14 @@ class ApiService {
     return this.request<Group[]>('/groups');
   }
 
+  // Saves the caller's own order of their groups (first id shows first); others keep theirs
+  async reorderGroups(groupIds: number[]): Promise<ApiResponse> {
+    return this.request('/groups/order', {
+      method: 'PUT',
+      body: JSON.stringify({ group_ids: groupIds }),
+    });
+  }
+
   async getGroup(groupId: number | string): Promise<ApiResponse<Group>> {
     return this.request<Group>(`/groups/${groupId}`);
   }

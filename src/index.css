@@ -401,12 +401,17 @@ body {
   margin-top: -2px;
 }
 
-/* The header's random greeting is longer than the old motto: let it wrap instead of pushing the nav */
+/* The header's random greeting always takes exactly one line, so the header keeps the same height
+   whichever greeting is picked; on a screen too narrow for it, it ends in "..." instead of wrapping */
+.header .logo,
+.logo-text {
+  min-width: 0;
+}
+
 .header-greeting {
-  max-width: 16rem;
-  white-space: normal;
-  line-height: 1.2;
-  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav {

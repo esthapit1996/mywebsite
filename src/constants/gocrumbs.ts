@@ -4,6 +4,9 @@
 export const GOCRUMBS_ROUTE = '/gocrumbs';
 
 export const CALC_DEBOUNCE_MS = 400;
+// A saved page saves itself this long after the last edit: longer than the calculation's wait, so
+// autosave adds fewer API calls than calculating already makes (the API allows 100 a minute per IP)
+export const AUTOSAVE_MS = 1500;
 export const MAX_PAGES = 15; // pages per work type, same limit as the API
 export const MAX_PAGE_NAME = 40; // characters, same limit as the API
 export const MAX_EXPENSE_LINES = 50; // subscriptions + custom lines, same limit as the API

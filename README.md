@@ -97,7 +97,7 @@ src/
 │   ├── GroupEmojiPicker.tsx # Group icon picker (debt groups + GoWish groups)
 │   └── SortableGroupList.tsx # Home "My Groups" list: hold and drag to reorder
 ├── constants/
-│   └── gocrumbs.ts      # GoCrumbs route, limits (incl. 15 pages per work type), federal states
+│   └── gocrumbs.ts      # GoCrumbs route, limits (incl. 15 pages per work type), calc/autosave delays, federal states
 ├── context/
 │   ├── AuthContext.tsx   # Authentication state (user, login, logout)
 │   ├── ThemeContext.tsx  # Theme management (14 themes)

@@ -1740,6 +1740,9 @@ body {
 .gocrumbs-save-status {
   font-size: 0.8rem;
   text-align: right;
+  /* Keeps its line while empty, so "Saving…" and "Saved" coming and going never move the form or a button about to be tapped */
+  line-height: 1.5;
+  min-height: 1.5em;
 }
 
 .gocrumbs-save-bottom {

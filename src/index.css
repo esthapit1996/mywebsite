@@ -931,6 +931,14 @@ body {
     font-size: 1.2rem;
   }
 
+  /* The logo always has its own row on phones. Otherwise a short random greeting leaves room for the
+     nav next to it and a long one pushes the nav to a second row, so the header height changed with
+     the greeting */
+  .header .logo {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
   .header-logo {
     width: 28px;
     height: 28px;

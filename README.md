@@ -91,7 +91,7 @@ src/
 │   ├── Avatar.tsx        # Avatar display component
 │   ├── AvatarPicker.tsx  # Avatar selection modal
 │   ├── LoadingSpinner.tsx # Loading indicator
-│   ├── MoneyInput.tsx    # Amount input that accepts "4000,50" and "4.000,50" + parseMoney()
+│   ├── MoneyInput.tsx    # Amount input that accepts "4000,50", "4.000,50" and "1,200" + parseMoney()
 │   ├── WishBoard.tsx     # GoWish total, list and add/edit modal (personal + shared)
 │   ├── ReceiptScanner.tsx # Receipt scanning (OpenAI via backend, OCR fallback) + receiptAmount()
 │   └── GroupEmojiPicker.tsx # Group icon picker (debt groups + GoWish groups)

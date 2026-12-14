@@ -9,8 +9,9 @@ interface MoneyInputProps {
 // Parses an amount typed the German or the English way. Returns 0 for an empty field and
 // null for something that is not a valid non-negative amount.
 //   "4000,50" -> 4000.5   "4.000,50" -> 4000.5   "4,000.50" -> 4000.5   "4000.5" -> 4000.5
-//   "4.000"   -> 4000     (a dot followed by exactly 3 digits is a thousands separator,
-//                          money never has 3 decimals)
+//   "4.000"   -> 4000     (a dot or comma followed by exactly 3 digits is a thousands separator,
+//   "4,000"   -> 4000      money never has 3 decimals)
+//   "4,5"     -> 4.5      "1,000,000" -> 1000000   "1,2,3" -> null
 export function parseMoney(raw: string): number | null {
   const s = raw.replace(/\s/g, '');
   if (s === '') return 0;
@@ -21,7 +22,11 @@ export function parseMoney(raw: string): number | null {
     normalized = s.lastIndexOf(',') > s.lastIndexOf('.')
       ? s.replace(/\./g, '').replace(',', '.')
       : s.replace(/,/g, '');
+  } else if (/^[1-9]\d{0,2}(,\d{3})+$/.test(s)) {
+    // Commas only between groups of three digits are thousands separators: 1,200 or 1,000,000
+    normalized = s.replace(/,/g, '');
   } else if (s.includes(',')) {
+    if (s.indexOf(',') !== s.lastIndexOf(',')) return null;
     normalized = s.replace(',', '.');
   } else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
     normalized = s.replace(/\./g, '');

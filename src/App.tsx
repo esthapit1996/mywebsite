@@ -10,6 +10,7 @@ import logo from './images/GopherDebt_Mascot.png';
 import Avatar from './components/Avatar';
 import LoadingSpinner from './components/LoadingSpinner';
 import { GOCRUMBS_ROUTE } from './constants/gocrumbs';
+import { randomGreetingKey } from './constants/greetings';
 
 // Lazy-loaded page components — each gets its own chunk
 const Login = lazy(() => import('./pages/Login'));
@@ -98,6 +99,7 @@ function Header(): JSX.Element | null {
   const { t, i18n } = useTranslation();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [greetingKey] = useState(randomGreetingKey); // a new one on each load, not on each page change
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -144,7 +146,7 @@ function Header(): JSX.Element | null {
           <img src={logo} alt="GopherDebt" className="header-logo" />
           <span className="notranslate">
             GopherDebt
-            <span className="motto">GopherDebt Good, GoForDebt Bad.</span>
+            <span className="motto header-greeting">{t(greetingKey)}</span>
           </span>
         </Link>
         <nav className="nav">

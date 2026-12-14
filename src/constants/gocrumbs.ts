@@ -1,5 +1,5 @@
-// GoCrumbs settings in one place. The display name lives in i18n (`gocrumbs.name`,
-// `header.goCrumbs`), so renaming the feature means changing those keys and GOCRUMBS_ROUTE.
+// GoCrumbs settings in one place. The display name lives in i18n (`gocrumbs.name`), so renaming
+// the feature means changing that key and GOCRUMBS_ROUTE.
 
 export const GOCRUMBS_ROUTE = '/gocrumbs';
 

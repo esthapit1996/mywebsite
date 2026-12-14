@@ -25,7 +25,7 @@ Pages are the main **route components** - each represents a full screen in the a
 |------|-------|---------------|-------------|
 | `Login.tsx` | `/login` | ❌ | User login form |
 | `Register.tsx` | `/register` | ❌ | User registration form |
-| `Dashboard.tsx` | `/` | ✅ | Home - groups list, debt overview, GopherStash card |
+| `Dashboard.tsx` | `/` | ✅ | Home - groups list, debt overview, GoCrumbs and GopherStash cards |
 | `GroupDetail.tsx` | `/groups/:id` | ✅ | Single group - expenses, balances, settle |
 | `GopherStash.tsx` | `/stash` | ✅ | Personal expense tracker with charts |
 | `GoWish.tsx` | `/wish` | ✅ | Shared wish groups + personal wishlist |
@@ -111,6 +111,7 @@ Main landing page after login.
 | Feature | Description |
 |---------|-------------|
 | **Debt Overview** | Per-person net debts across all groups; the title shows your net total: (You owe X in total) in red, (You are owed X in total) in green, or (All debts settled) |
+| **Feature cards** | GoCrumbs card, then the GopherStash card, below the debt overview; each opens its page (`FeatureCard`) |
 | **Groups List** | All groups user belongs to with balance indicator |
 | **Create Group** | Modal with name, description, emoji picker, member selection |
 
@@ -419,7 +420,7 @@ One shared wish group (`/wish/lists/:id`). Each member has their own section of 
 
 ## 🔧 GoCrumbs.tsx
 
-Opened from the user dropdown menu (🧮 GoCrumbs). Enter your gross income and expenses and see what is left each month. The tax maths runs in the backend; this page only collects inputs and shows the answer.
+Opened from the 🧮 GoCrumbs card on the home page. Enter your gross income and expenses and see what is left each month. The tax maths runs in the backend; this page only collects inputs and shows the answer.
 
 | Feature | Description |
 |---------|-------------|
@@ -437,7 +438,7 @@ Opened from the user dropdown menu (🧮 GoCrumbs). Enter your gross income and 
 | **Layout** | Two columns on desktop with a sticky result card. On phones one column plus a sticky bar that shows "Left this month" and scrolls to the result |
 | **Language** | English only for now (`gocrumbs.*` keys exist only in `en.json`; Italian falls back to English) |
 
-Limits (including `MAX_PAGES` and `MAX_PAGE_NAME`) and the federal-state list are in `src/constants/gocrumbs.ts`. The display name is the `gocrumbs.name` and `header.goCrumbs` translations, so renaming the feature means changing those and `GOCRUMBS_ROUTE`.
+Limits (including `MAX_PAGES` and `MAX_PAGE_NAME`) and the federal-state list are in `src/constants/gocrumbs.ts`. The display name is the `gocrumbs.name` translation, so renaming the feature means changing it and `GOCRUMBS_ROUTE`.
 
 ## 🔧 WishBoard.tsx (component)
 

@@ -7,7 +7,46 @@ import { useCurrency } from '../context/CurrencyContext';
 import Avatar from '../components/Avatar';
 import GroupEmojiPicker from '../components/GroupEmojiPicker';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { GOCRUMBS_ROUTE } from '../constants/gocrumbs';
 import type { Group, User, DebtOverviewItem, DebtDetailItem } from '../types';
+
+// A clickable card on the home page that opens a feature
+function FeatureCard({ emoji, title, tagline, onClick }: { emoji: string; title: string; tagline: string; onClick: () => void }) {
+  return (
+    <div
+      className="card"
+      onClick={onClick}
+      style={{
+        marginBottom: '24px',
+        cursor: 'pointer',
+        transition: 'transform 0.15s, box-shadow 0.15s',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '16px',
+        padding: '20px 24px',
+      }}
+      onMouseEnter={e => {
+        e.currentTarget.style.transform = 'translateY(-2px)';
+        e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
+      }}
+      onMouseLeave={e => {
+        e.currentTarget.style.transform = 'translateY(0)';
+        e.currentTarget.style.boxShadow = 'none';
+      }}
+    >
+      <span style={{ fontSize: '2.5rem' }}>{emoji}</span>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontWeight: '700', fontSize: '1.15rem', marginBottom: '4px' }}>
+          {title}
+        </div>
+        <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+          {tagline}
+        </div>
+      </div>
+      <span style={{ fontSize: '1.2rem', color: 'var(--text-muted)' }}>→</span>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const { user: currentUser } = useAuth();
@@ -314,39 +353,18 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* GopherStash Card */}
-      <div
-        className="card"
+      <FeatureCard
+        emoji="🧮"
+        title={t('gocrumbs.name')}
+        tagline={t('gocrumbs.tagline')}
+        onClick={() => navigate(GOCRUMBS_ROUTE)}
+      />
+      <FeatureCard
+        emoji="🐿️"
+        title={t('stash.title')}
+        tagline={t('stash.tagline')}
         onClick={() => navigate('/stash')}
-        style={{
-          marginBottom: '24px',
-          cursor: 'pointer',
-          transition: 'transform 0.15s, box-shadow 0.15s',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '16px',
-          padding: '20px 24px',
-        }}
-        onMouseEnter={e => {
-          e.currentTarget.style.transform = 'translateY(-2px)';
-          e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.transform = 'translateY(0)';
-          e.currentTarget.style.boxShadow = 'none';
-        }}
-      >
-        <span style={{ fontSize: '2.5rem' }}>🐿️</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: '700', fontSize: '1.15rem', marginBottom: '4px' }}>
-            {t('stash.title')}
-          </div>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-            {t('stash.tagline')}
-          </div>
-        </div>
-        <span style={{ fontSize: '1.2rem', color: 'var(--text-muted)' }}>→</span>
-      </div>
+      />
 
       <div className="card">
         <div className="card-header">

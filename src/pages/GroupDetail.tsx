@@ -940,7 +940,7 @@ export default function GroupDetail(): JSX.Element {
                         expensePaymentStatus[expense.id].totalPaid >= expensePaymentStatus[expense.id].totalOwed - 0.01 && (
                           <div style={{ color: 'var(--success)', fontSize: '0.85rem', marginTop: '4px' }}>{t('group.settlementsWereMade')}</div>
                       )}
-                      {showUnpaidOnly && (remainingFor(expense.id) ?? 0) > 0.01 && (
+                      {(remainingFor(expense.id) ?? 0) > 0.01 && (
                         <div style={{ color: 'var(--warning)', fontSize: '0.85rem', marginTop: '4px' }}>
                           {t('group.leftToPayBack', { amount: formatCurrency(remainingFor(expense.id)!) })}
                         </div>

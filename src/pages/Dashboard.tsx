@@ -72,10 +72,6 @@ export default function Dashboard() {
   const [debtDetails, setDebtDetails] = useState<Record<number, DebtDetailItem[]>>({});
   const [loadingDetails, setLoadingDetails] = useState<number | null>(null);
 
-  // Only 'expense' items are still open; 'settled' and 'settlement' are already paid
-  const openDebtDetails = (userId: number): DebtDetailItem[] =>
-    (debtDetails[userId] || []).filter(d => d.type === 'expense');
-
   useEffect(() => {
     loadGroups();
     loadDebtOverview();
@@ -297,16 +293,12 @@ export default function Dashboard() {
                       </div>
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '10px' }}>
-                        {openDebtDetails(item.user.id).length === 0 && (
-                          <div style={{ padding: '12px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                            🎉 {t('common.allPaidBack')}
-                          </div>
-                        )}
-                        {openDebtDetails(item.user.id).map((detail, idx) => (
-                          <div key={idx} onClick={() => navigate(detail.expense_id ? `/groups/${detail.group_id}?expense=${detail.expense_id}` : `/groups/${detail.group_id}`)} style={{
+                        {/* One line per group: that group's who-pays-whom between you two, as its page shows it */}
+                        {debtDetails[item.user.id].map(detail => (
+                          <div key={detail.group_id} onClick={() => navigate(`/groups/${detail.group_id}`)} style={{
                             display: 'flex',
                             justifyContent: 'space-between',
-                            alignItems: 'flex-start',
+                            alignItems: 'center',
                             padding: '8px 10px',
                             borderRadius: '8px',
                             background: 'var(--bg, #f8fafc)',
@@ -314,33 +306,16 @@ export default function Dashboard() {
                             gap: '12px',
                             cursor: 'pointer',
                           }}>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontWeight: 500, marginBottom: '2px' }}>
-                                <span style={{ 
-                                  fontSize: '0.7rem', 
-                                  padding: '1px 5px', 
-                                  borderRadius: '4px',
-                                  marginRight: '6px',
-                                  background: detail.type === 'settled' ? 'var(--success-light, #dcfce7)' : detail.type === 'expense' ? 'var(--primary-light, #dbeafe)' : detail.type === 'settlement' ? 'var(--success-light, #dcfce7)' : 'var(--warning-light, #fef3c7)',
-                                  color: detail.type === 'settled' ? 'var(--success-color, #22c55e)' : detail.type === 'expense' ? 'var(--primary, #3b82f6)' : detail.type === 'settlement' ? 'var(--success-color, #22c55e)' : 'var(--warning-color, #f59e0b)',
-                                }}>
-                                  {detail.type === 'settled' ? '✅ settled' : detail.type}
-                                </span>
-                                {detail.description}
-                              </div>
-                              <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                                📁 {detail.group_name} · 📅 {new Date(detail.created_at).toLocaleDateString()}
-                              </div>
+                            <div style={{ flex: 1, minWidth: 0, fontWeight: 500 }}>
+                              📁 {detail.group_name}
                             </div>
-                            {detail.type !== 'settled' && (
-                              <span style={{
-                                fontWeight: 600,
-                                whiteSpace: 'nowrap',
-                                color: detail.amount > 0 ? 'var(--success-color, #22c55e)' : 'var(--error-color, #ef4444)',
-                              }}>
-                                {detail.amount > 0 ? '+' : '-'}{formatAmount(Math.abs(detail.amount))}
-                              </span>
-                            )}
+                            <span style={{
+                              fontWeight: 600,
+                              whiteSpace: 'nowrap',
+                              color: detail.amount > 0 ? 'var(--success-color, #22c55e)' : 'var(--error-color, #ef4444)',
+                            }}>
+                              {detail.amount > 0 ? '+' : '-'}{formatAmount(Math.abs(detail.amount))}
+                            </span>
                           </div>
                         ))}
                       </div>

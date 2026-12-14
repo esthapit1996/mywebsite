@@ -152,14 +152,12 @@ export interface DebtOverviewItem {
   amount: number;
 }
 
+// What you and another user owe each other in one group, as that group's balances show it
 export interface DebtDetailItem {
-  type: string;
+  type: 'group';
   group_id: number;
   group_name: string;
-  expense_id?: number;
-  description: string;
-  amount: number;
-  created_at: string;
+  amount: number; // positive = they owe you, negative = you owe them
 }
 
 // ============================================

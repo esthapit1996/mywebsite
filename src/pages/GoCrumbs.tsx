@@ -6,6 +6,7 @@ import api from '../services/api';
 import LoadingSpinner from '../components/LoadingSpinner';
 import MoneyInput, { parseMoney } from '../components/MoneyInput';
 import {
+  AUTOSAVE_MS,
   BUNDESLAENDER,
   CALC_DEBOUNCE_MS,
   DEFAULT_BUNDESLAND,
@@ -413,7 +414,24 @@ export default function GoCrumbs() {
   const weeklyHours = input.ws_hours_period === 'week' ? input.ws_hours : input.ws_hours / WEEKS_PER_MONTH;
   const incomeEntered = hasIncome(input);
   const dirty = savedKey === null ? incomeEntered : savedKey !== inputKey;
-  const canSave = dirty && incomeEntered && !blocked && !saving;
+  const canSave = dirty && incomeEntered && !blocked && !saving; // "Save as page" for an unsaved budget
+  // A saved page saves itself; an unsaved budget needs a name first, so it keeps its Save button
+  const canAutosave = pageId !== null && savedKey !== null && !loading && !loadError && dirty && incomeEntered && !blocked;
+
+  // Saves run one after another through this chain, so an older save can never land after a newer
+  // one, and a rename can't be undone by an autosave that was already on its way
+  const saveChain = useRef<Promise<unknown>>(Promise.resolve());
+  const pageIdRef = useRef(pageId);
+  pageIdRef.current = pageId;
+  const savedKeyRef = useRef(savedKey);
+  savedKeyRef.current = savedKey;
+  const pageNameRef = useRef(pageName);
+  pageNameRef.current = pageName;
+  const queueSave = <T,>(run: () => Promise<T>): Promise<T> => {
+    const next = saveChain.current.then(run);
+    saveChain.current = next.catch(() => undefined);
+    return next;
+  };
 
   // Load the list of pages (the tabs) once
   useEffect(() => {
@@ -534,13 +552,56 @@ export default function GoCrumbs() {
     }
   }, [pageId, pages.length, pagesLoading]);
 
-  // Ask before leaving the page or switching tabs inside the app (links, menu, back button) with unsaved changes
+  // Save the open page's current input. Returns whether it is saved; an error shows in the save status.
+  const savePage = (): Promise<boolean> => {
+    const id = pageId;
+    const body = input;
+    const key = inputKey;
+    if (id === null) return Promise.resolve(false);
+    return queueSave(async () => {
+      if (pageIdRef.current === id && savedKeyRef.current === key) return true; // already saved
+      setSaving(true);
+      try {
+        const res = await api.saveGoCrumbsPage(id, { ...body, name: pageNameRef.current });
+        if (res.data) updateTab(res.data);
+        if (pageIdRef.current === id) {
+          savedKeyRef.current = key;
+          setSavedKey(key);
+          setSaveMsg({ ok: true, text: t('gocrumbs.saved') });
+        }
+        return true;
+      } catch (err) {
+        if (pageIdRef.current === id) setSaveMsg({ ok: false, text: errorMessage(err, t('gocrumbs.saveFailed')) });
+        return false;
+      } finally {
+        setSaving(false);
+      }
+    });
+  };
+
+  // Autosave a saved page shortly after the last edit. A failed save is tried again on the next edit.
+  useEffect(() => {
+    if (!canAutosave) return;
+    const timer = setTimeout(() => { void savePage(); }, AUTOSAVE_MS);
+    return () => clearTimeout(timer);
+    // savePage reads the input of this render, which changes exactly when `inputKey` does
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputKey, canAutosave]);
+
+  // Leaving the page or switching tabs inside the app (links, menu, back button) with changes: a saved
+  // page saves them first; changes that can't be saved (an unsaved budget, a blocked input, a failed
+  // save) ask before they are lost
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     dirty && !allowNav.current && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    if (window.confirm(t('gocrumbs.leaveConfirm'))) blocker.proceed();
-    else blocker.reset();
+    const leave = (saved: boolean) => {
+      if (saved || window.confirm(t('gocrumbs.leaveConfirm'))) blocker.proceed();
+      else blocker.reset();
+    };
+    if (canAutosave) void savePage().then(leave);
+    else leave(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocker, t]);
 
   // Warn before closing the tab with unsaved changes
@@ -580,28 +641,6 @@ export default function GoCrumbs() {
   const updateTab = (saved: GoCrumbsPageSummary) =>
     setPages(list => list.map(p => (p.id === saved.id ? { ...p, name: saved.name, updated_at: saved.updated_at } : p)));
 
-  // An unsaved budget has no page yet: saving asks for a name and creates one
-  const handleSave = async () => {
-    if (pageId === null) {
-      setDialog('saveDraft');
-      return;
-    }
-    const id = pageId;
-    const key = inputKey;
-    setSaving(true);
-    setSaveMsg(null);
-    try {
-      const res = await api.saveGoCrumbsPage(id, { ...input, name: pageName });
-      setSavedKey(key);
-      if (res.data) updateTab(res.data);
-      setSaveMsg({ ok: true, text: t('gocrumbs.saved') });
-    } catch (err) {
-      setSaveMsg({ ok: false, text: errorMessage(err, t('gocrumbs.saveFailed')) });
-    } finally {
-      setSaving(false);
-    }
-  };
-
   // Create a page and open it. `carried` means the form's content went into the new page, so leaving
   // this one must not ask about unsaved changes; a blank page asks as usual.
   const createPage = async (name: string, body: GoCrumbsInput, carried: boolean) => {
@@ -620,14 +659,21 @@ export default function GoCrumbs() {
   const handleNewPage = (name: string, copy: boolean) =>
     createPage(name, copy ? input : formToInput({ ...emptyForm, workType: viewType }), copy);
 
-  // Renaming keeps the last saved inputs: unsaved edits stay unsaved
+  // Renaming keeps the last saved inputs (autosave saves the rest). It runs in the save chain, after
+  // any save already on its way, so that save can't put the old name back.
   const handleRename = async (name: string) => {
-    if (pageId === null || savedKey === null) return;
-    const res = await api.saveGoCrumbsPage(pageId, { ...(JSON.parse(savedKey) as GoCrumbsInput), name });
-    if (res.data) {
-      updateTab(res.data);
-      setPageName(res.data.name);
-    }
+    const id = pageId;
+    if (id === null) return;
+    await queueSave(async () => {
+      const saved = savedKeyRef.current;
+      if (pageIdRef.current !== id || saved === null) return;
+      const res = await api.saveGoCrumbsPage(id, { ...(JSON.parse(saved) as GoCrumbsInput), name });
+      if (res.data) {
+        updateTab(res.data);
+        pageNameRef.current = res.data.name;
+        setPageName(res.data.name);
+      }
+    });
     setDialog(null);
   };
 
@@ -669,18 +715,24 @@ export default function GoCrumbs() {
   const overspent = result !== null && result.left < 0;
   const leftColor = overspent ? 'var(--danger)' : 'var(--primary)';
 
-  // Save status next to both Save buttons. It is inline on purpose: an alert above the form, or a
-  // hint that wraps the header, would move every field on a phone just as the user taps the next one.
-  // An error stays visible; "Saved" gives way to "unsaved" as soon as something changes again.
+  // Save status at the top and the end of the form. It is inline on purpose: an alert above the form,
+  // or a hint that wraps the header, would move every field on a phone just as the user taps the next
+  // one. An error stays visible. "Unsaved" shows only for changes autosave can't save (an unsaved
+  // budget, or an input the alerts below explain); an edit waiting for autosave shows nothing.
   const saveStatus = (
     <span className="gocrumbs-save-status" style={{ color: saveMsg && !saveMsg.ok ? 'var(--danger)' : saveMsg && !dirty ? 'var(--primary)' : 'var(--text-muted)' }}>
-      {saveMsg && (!saveMsg.ok || !dirty) ? saveMsg.text : dirty ? t('gocrumbs.unsaved') : ''}
+      {saving
+        ? t('gocrumbs.saving')
+        : saveMsg && (!saveMsg.ok || !dirty)
+          ? saveMsg.text
+          : dirty && !canAutosave ? t('gocrumbs.unsaved') : ''}
     </span>
   );
 
-  const saveButton = (
-    <button className="btn btn-primary" disabled={!canSave || loading || !!loadError} onClick={handleSave}>
-      {saving ? t('gocrumbs.saving') : pageId === null ? t('gocrumbs.pages.saveAsPage') : t('gocrumbs.save')}
+  // Only an unsaved budget has a Save button: it asks for a name and creates the page
+  const saveButton = pageId === null && (
+    <button className="btn btn-primary" disabled={!canSave || loading || !!loadError} onClick={() => setDialog('saveDraft')}>
+      {t('gocrumbs.pages.saveAsPage')}
     </button>
   );
 
@@ -980,7 +1032,7 @@ export default function GoCrumbs() {
             {nameMissing && <div className="alert alert-error" style={{ marginTop: '12px' }}>{t('gocrumbs.nameRequired')}</div>}
           </div>
 
-          {/* Second Save at the end of the form, so saving doesn't need a scroll back to the top */}
+          {/* Save status (and an unsaved budget's Save button) again at the end of the form, so it doesn't need a scroll back to the top */}
           <div className="gocrumbs-actions gocrumbs-save-bottom">
             {saveStatus}
             {saveButton}

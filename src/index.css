@@ -1994,6 +1994,120 @@ body {
   font-size: 0.9rem;
 }
 
+.santa-email-fields {
+  margin: 0 0 16px;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.santa-email-fields legend {
+  padding: 0 6px;
+  margin-bottom: 0;
+}
+
+.santa-email-fields textarea {
+  resize: vertical;
+  font: inherit;
+  line-height: 1.4;
+}
+
+/* Preview sits on the left of the form footer, Cancel / Save on the right */
+.santa-footer-preview {
+  margin-right: auto;
+}
+
+.santa-preview-headers {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+
+.santa-preview-headers dt {
+  color: var(--text-muted);
+}
+
+.santa-preview-headers dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Emails are written for a white page, whatever the app's theme */
+.santa-preview-frame {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.santa-preview-text {
+  margin-top: 12px;
+  font-size: 0.85rem;
+}
+
+.santa-preview-text summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.santa-preview-text pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.santa-confirm-subject {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+.santa-confirm-people {
+  margin: 0 0 16px;
+  padding: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.santa-confirm-people li {
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.santa-choice {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.santa-choice-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.santa-choice-option.is-chosen {
+  border-color: var(--primary);
+}
+
+.santa-choice-option > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 /* Phones: name and × on the first row, email and "gave to" each get a full row under it */
 @media (max-width: 600px) {
   .santa-person {

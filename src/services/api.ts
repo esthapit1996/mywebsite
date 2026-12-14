@@ -32,8 +32,12 @@ import type {
   GoCrumbsPageInput,
   GoCrumbsPageSummary,
   GoCrumbsResult,
+  SantaEmailContent,
   SantaEvent,
   SantaEventInput,
+  SantaOrganizer,
+  SantaPreview,
+  SantaPreviewInput,
   SantaSendResult,
   SantaTestSendResult,
 } from '../types';
@@ -646,6 +650,16 @@ class ApiService {
   }
 
   // Secret Santa (organizers only; everyone else gets 404)
+  // The email texts a first year starts with
+  async getSantaDefaults(): Promise<ApiResponse<SantaEmailContent>> {
+    return this.request<SantaEmailContent>('/santa/defaults');
+  }
+
+  // One letter exactly as Send would send it, from unsaved texts; nothing is drawn, saved or sent
+  async previewSanta(input: SantaPreviewInput): Promise<ApiResponse<SantaPreview>> {
+    return this.request<SantaPreview>('/santa/preview', { method: 'POST', body: JSON.stringify(input) });
+  }
+
   async getSantaEvents(): Promise<ApiResponse<SantaEvent[]>> {
     return this.request<SantaEvent[]>('/santa/events');
   }
@@ -667,9 +681,15 @@ class ApiService {
     return this.request(`/santa/events/${id}`, { method: 'DELETE' });
   }
 
-  // Throwaway draw, every letter goes to the caller marked [TEST]; nothing is saved
-  async testSendSanta(id: number): Promise<ApiResponse<SantaTestSendResult>> {
-    return this.request<SantaTestSendResult>(`/santa/events/${id}/test-send`, { method: 'POST' });
+  // Throwaway draw, every letter goes to one organizer marked [TEST]; nothing is saved
+  // to: an organizer's email (only organizers can get test letters)
+  async testSendSanta(id: number, to: string): Promise<ApiResponse<SantaTestSendResult>> {
+    return this.request<SantaTestSendResult>(`/santa/events/${id}/test-send`, { method: 'POST', body: JSON.stringify({ to }) });
+  }
+
+  // Who a test send can go to
+  async getSantaOrganizers(): Promise<ApiResponse<SantaOrganizer[]>> {
+    return this.request<SantaOrganizer[]>('/santa/organizers');
   }
 
   // Draws, locks the year and emails everyone

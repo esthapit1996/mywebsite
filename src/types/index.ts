@@ -494,8 +494,17 @@ export interface SantaParticipant {
   emailed_at: string | null;
 }
 
+// A year's editable email. Placeholders: {name} (the giver), {recipient}, {year}, {budget},
+// {wishlist}. Rules hold one rule per line; meme_url empty means no image.
+export interface SantaEmailContent {
+  subject: string;
+  message: string;
+  rules: string;
+  meme_url: string;
+}
+
 // The draw itself is never sent: my_recipient is only the logged-in organizer's own receiver
-export interface SantaEvent {
+export interface SantaEvent extends SantaEmailContent {
   id: number;
   year: number;
   budget: number;
@@ -513,16 +522,40 @@ export interface SantaParticipantInput {
   gives_to?: string; // email of who they gave to, only when recording a past year
 }
 
-export interface SantaEventInput {
+export interface SantaEventInput extends SantaEmailContent {
   year: number;
   budget: number;
   wishlist_url: string;
   participants: SantaParticipantInput[];
 }
 
+// One letter rendered without drawing, saving or sending anything
+export interface SantaPreviewInput extends SantaEmailContent {
+  year: number;
+  budget: number;
+  wishlist_url: string;
+  giver_name: string;
+  giver_email: string;
+  recipient_name: string;
+}
+
+export interface SantaPreview {
+  from: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}
+
 export interface SantaSendResult {
   event: SantaEvent;
   failed: string[];
+}
+
+// Who a test send can go to: an organizer, named after their account if they have one
+export interface SantaOrganizer {
+  email: string;
+  name: string;
 }
 
 export interface SantaTestSendResult {

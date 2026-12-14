@@ -12,7 +12,7 @@ A React + TypeScript frontend for the GopherDebt expense sharing and personal fi
 - **Receipt Scanning** — AI-powered receipt parsing via OpenAI on the backend (upload photo → auto-fill expenses). Photos over 4 MB, and formats the AI can't read (iPhone HEIC), are converted to JPEG in the browser first (server limit 14 MB); if the AI is busy, down or unreachable, it falls back to on-device OCR (Tesseract, reading English, Dutch, German, French and Italian receipts). Discounts on the receipt are applied to the amount
 - **Currency Conversion** — View amounts in 25 currencies, historical trend charts
 - **14 Themes** — 9 dark + 5 light themes, synced to user profile
-- **Secret Santa** — Only for organizers (the backend's `SANTA_ORGANIZERS`; the menu item shows when the profile says `can_secret_santa`). Set up a year's participants (name + email, no account needed), test-send every letter to yourself, then draw and email everyone in one go. The draw never repeats last year's pairs and is never shown, not even to the organizers: each only sees their own person. Past years drawn elsewhere can be recorded so the next draw avoids them
+- **Secret Santa** — Only for organizers (the backend's `SANTA_ORGANIZERS`; the menu item shows when the profile says `can_secret_santa`). Set up a year's participants (name + email, no account needed), test-send every letter to yourself, then draw and email everyone in one go. The draw never repeats last year's pairs and is never shown, not even to the organizers: each only sees their own person. Past years drawn elsewhere can be recorded so the next draw avoids them. Each year's email (subject, message, rules, meme link) is edited in the app, starting from the previous year's, with a preview of the email exactly as it will be sent and a confirm pop-up before anything goes out
 - **i18n** — English and Italian translations (GoCrumbs is English only for now; texts missing in Italian fall back to English)
 - **Suggestion Box** — Feature suggestions with voting, comments, and status tracking
 - **Community** — Member list with special titles (Founder, Trailblazer, Mafia Boss)
@@ -95,6 +95,9 @@ src/
 │   ├── LoadingSpinner.tsx # Loading indicator
 │   ├── MoneyInput.tsx    # Amount input that accepts "4000,50", "4.000,50" and "1,200" + parseMoney()
 │   ├── WishBoard.tsx     # GoWish total, list and add/edit modal (personal + shared)
+│   ├── SantaPreviewModal.tsx # Secret Santa email preview, rendered by the backend exactly as sent
+│   ├── SantaConfirmModal.tsx # "Send to N people?" pop-up before Secret Santa emails go out
+│   ├── SantaTestSendModal.tsx # Picks which organizer gets the Secret Santa test emails
 │   ├── ReceiptScanner.tsx # Receipt scanning (OpenAI via backend, OCR fallback) + receiptAmount()
 │   ├── GroupEmojiPicker.tsx # Group icon picker (debt groups + GoWish groups)
 │   └── SortableGroupList.tsx # Home "My Groups" list: hold and drag to reorder

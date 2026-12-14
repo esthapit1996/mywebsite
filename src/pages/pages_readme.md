@@ -513,10 +513,14 @@ Displays all currencies in a grid. Selecting one updates the display currency ap
 
 ## 🔧 SecretSanta.tsx
 
-Only for organizers: the menu item and the page need `user.can_secret_santa` (anyone else is sent to `/`), and the backend answers `404` to everyone else anyway.
+Only for organizers: the menu item and the page need `user.can_secret_santa` (anyone else is sent to `/`), and the backend answers `404` to them anyway.
 
 - **Years** (newest first) with a status badge: `draft`, `sent` or `recorded`. Each lists its participants; a sent year shows per person whether their email went out, with **Resend** (same name again).
-- **New year** starts from the latest year's people, budget and wishlist link, one year later. **Record a past year** adds a "gave to" picker per person, for a draw made outside the app (nothing is emailed; the next draw just avoids those pairs).
-- **Draft actions:** Edit, **Test send to me** (every letter to the logged-in organizer, marked `[TEST]`, with a made-up draw; nothing saved) and **Draw & send** (asks first; locks the year).
+- **New year** starts from the latest year's people, budget, wishlist link and email texts, one year later (the very first year starts from `GET /santa/defaults`). **Record a past year** adds a "gave to" picker per person, for a draw made outside the app (nothing is emailed; the next draw just avoids those pairs).
+- **Email texts** (in the form, under ✉️ Email): subject, message, rules (one per line) and meme link, with the placeholders `{name}`, `{recipient}`, `{year}`, `{budget}`, `{wishlist}` explained above them. They lock with the year once it's sent.
+- **Draft actions:** Edit, **Preview**, **Test send** and **Draw & send**.
+- **Test send** (`SantaTestSendModal`): pick which organizer gets every letter (the logged-in one is picked first; the list comes from `GET /santa/organizers`). The letters are marked `[TEST]` and use a made-up draw; nothing is saved. Only organizers are offered, and the backend refuses anyone else. The form has its own **Preview** too, for texts not saved yet.
+- **Confirm pop-up** (`SantaConfirmModal`): Draw & send and Resend only act after it. It shows the subject and everyone who gets an email, says the draw can't be redone, and its button names the count ("Send to 6 people").
+- **Preview** (`SantaPreviewModal`): pick whose email to look at; the server renders it with the code that sends it (`POST /santa/preview`) and the page shows From, To, Subject, the HTML in a frame (white page, no scripts, grown to fit) and the plain-text version. The recipient is another participant picked at random, labelled as a made-up pairing; with fewer than two named people it uses Alex and Sam.
 - **Secrecy:** the API never sends the draw. `my_recipient` (the organizer's own person) stays hidden until **Show my person** is tapped.
 - Styles: the `santa-*` classes at the end of `index.css`. On phones each participant row in the form stacks: name and ×, then email, then "gave to".

@@ -144,7 +144,7 @@ function Header(): JSX.Element | null {
       <div className="header-content">
         <Link to="/" className="logo" onClick={handleLogoClick} title={location.pathname === '/' ? t('header.refreshApp') : t('header.goToDashboard')}>
           <img src={logo} alt="GopherDebt" className="header-logo" />
-          <span className="notranslate">
+          <span className="notranslate logo-text">
             GopherDebt
             <span className="motto header-greeting">{t(greetingKey)}</span>
           </span>

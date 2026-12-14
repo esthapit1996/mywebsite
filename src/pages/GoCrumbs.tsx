@@ -194,6 +194,13 @@ const draftPath = (type: WorkType) => `${GOCRUMBS_ROUTE}?type=${type}`;
 const hasUnnamedAmount = (lines: LineForm[]) =>
   lines.some(l => l.name.trim() === '' && money(l.amount, MAX_EXPENSE_AMOUNT) > 0);
 
+// A typed amount that parseMoney can't read would silently count as 0, so it blocks calculating and saving
+function hasUnreadableAmount(f: FormState): boolean {
+  const lines = [...f.subs, ...f.custom, ...(f.workType === 'fte' ? f.extra : [])].map(l => l.amount);
+  const fields = f.workType === 'fte' ? [f.gross, f.side, f.zusatz] : [f.wsWage, f.wsHours];
+  return [...fields, f.rent, f.savings, ...lines].some(s => parseMoney(s) === null);
+}
+
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
 }
@@ -394,6 +401,11 @@ export default function GoCrumbs() {
   const inputKey = useMemo(() => JSON.stringify(input), [input]);
   // Extra pay only exists for employees, so a hidden line of it must not block anything
   const nameMissing = hasUnnamedAmount(form.subs) || hasUnnamedAmount(form.custom) || (form.workType === 'fte' && hasUnnamedAmount(form.extra));
+  const unreadable = hasUnreadableAmount(form);
+  const blocked = nameMissing || unreadable;
+  // The shown result belongs to other inputs (still waiting, blocked or failed): show it dimmed, never as current
+  const stale = useMemo(() => resultInput !== null && JSON.stringify(resultInput) !== inputKey, [resultInput, inputKey]);
+  const dimmed = calculating || stale;
   const lineCount = form.subs.length + form.custom.length;
   const children = childrenOf(form);
   const isEmployee = form.workType === 'fte';
@@ -401,7 +413,7 @@ export default function GoCrumbs() {
   const weeklyHours = input.ws_hours_period === 'week' ? input.ws_hours : input.ws_hours / WEEKS_PER_MONTH;
   const incomeEntered = hasIncome(input);
   const dirty = savedKey === null ? incomeEntered : savedKey !== inputKey;
-  const canSave = dirty && incomeEntered && !nameMissing && !saving;
+  const canSave = dirty && incomeEntered && !blocked && !saving;
 
   // Load the list of pages (the tabs) once
   useEffect(() => {
@@ -484,7 +496,7 @@ export default function GoCrumbs() {
       setCalculating(false);
       return;
     }
-    if (nameMissing) return;
+    if (blocked) return;
 
     const mySeq = ++requestSeq.current;
     const controller = new AbortController();
@@ -510,7 +522,7 @@ export default function GoCrumbs() {
     };
     // `input` changes exactly when `inputKey` does
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inputKey, nameMissing, loading, t]);
+  }, [inputKey, blocked, loading, t]);
 
   // Keep the open tab visible in the sideways-scrolling tab row (only the row scrolls, never the page)
   useEffect(() => {
@@ -984,6 +996,7 @@ export default function GoCrumbs() {
             </div>
 
             {calcError && <div className="alert alert-error">{calcError}</div>}
+            {unreadable && <div className="alert alert-error">{t('gocrumbs.amountUnreadable')}</div>}
 
             {!result ? (
               <div className="empty-state" style={{ padding: '24px 8px' }}>
@@ -991,7 +1004,7 @@ export default function GoCrumbs() {
                 <p>{t(form.workType === 'werkstudent' ? 'gocrumbs.emptyHintWs' : 'gocrumbs.emptyHint')}</p>
               </div>
             ) : (
-              <div style={{ opacity: calculating ? 0.6 : 1, transition: 'opacity 0.15s' }}>
+              <div style={{ opacity: dimmed ? 0.6 : 1, transition: 'opacity 0.15s' }}>
                 <ResultRow label={t('gocrumbs.result.gross')} value={eur.format(result.gross)} bold />
                 {result.extra_taxable > 0 && <ResultRow indent label={t('gocrumbs.result.extraTaxable')} value={eur.format(result.extra_taxable)} />}
                 {result.extra_free > 0 && <ResultRow indent label={t('gocrumbs.result.extraFree')} value={eur.format(result.extra_free)} />}
@@ -1114,7 +1127,7 @@ export default function GoCrumbs() {
 
       {/* Phone: keep the answer in view while editing */}
       {result && !loading && (
-        <button type="button" className="gocrumbs-bar" onClick={() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+        <button type="button" className="gocrumbs-bar" style={{ opacity: dimmed ? 0.6 : 1 }} onClick={() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
           <span>{overspent ? t('gocrumbs.result.overspent') : t('gocrumbs.result.left')}</span>
           <span style={{ color: leftColor, fontWeight: 800 }}>{eur.format(Math.abs(result.left))}</span>
         </button>

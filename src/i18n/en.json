@@ -612,6 +612,7 @@
     "loadFailed": "Failed to load your budget",
     "calcFailed": "Could not calculate. Please try again.",
     "calculating": "Calculating...",
+    "amountUnreadable": "One of the amounts can't be read. Use digits with an optional decimal comma or point, like 1200, 1.200,50 or 1,200.50.",
     "save": "Save",
     "saving": "Saving...",
     "saved": "Saved",

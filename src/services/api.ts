@@ -32,6 +32,10 @@ import type {
   GoCrumbsPageInput,
   GoCrumbsPageSummary,
   GoCrumbsResult,
+  SantaEvent,
+  SantaEventInput,
+  SantaSendResult,
+  SantaTestSendResult,
 } from '../types';
 
 // API Configuration
@@ -639,6 +643,42 @@ class ApiService {
   // Stateless: nothing is saved. Pass a signal to cancel a request that a newer edit makes obsolete.
   async calculateGoCrumbs(input: GoCrumbsInput, signal?: AbortSignal): Promise<ApiResponse<GoCrumbsResult>> {
     return this.request<GoCrumbsResult>('/gocrumbs/calculate', { method: 'POST', body: JSON.stringify(input), signal });
+  }
+
+  // Secret Santa (organizers only; everyone else gets 404)
+  async getSantaEvents(): Promise<ApiResponse<SantaEvent[]>> {
+    return this.request<SantaEvent[]>('/santa/events');
+  }
+
+  async createSantaEvent(input: SantaEventInput): Promise<ApiResponse<SantaEvent>> {
+    return this.request<SantaEvent>('/santa/events', { method: 'POST', body: JSON.stringify(input) });
+  }
+
+  // A past year drawn outside the app, with each participant's gives_to, so the next draw avoids it
+  async recordSantaEvent(input: SantaEventInput): Promise<ApiResponse<SantaEvent>> {
+    return this.request<SantaEvent>('/santa/events/record', { method: 'POST', body: JSON.stringify(input) });
+  }
+
+  async updateSantaEvent(id: number, input: SantaEventInput): Promise<ApiResponse<SantaEvent>> {
+    return this.request<SantaEvent>(`/santa/events/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+  }
+
+  async deleteSantaEvent(id: number): Promise<ApiResponse> {
+    return this.request(`/santa/events/${id}`, { method: 'DELETE' });
+  }
+
+  // Throwaway draw, every letter goes to the caller marked [TEST]; nothing is saved
+  async testSendSanta(id: number): Promise<ApiResponse<SantaTestSendResult>> {
+    return this.request<SantaTestSendResult>(`/santa/events/${id}/test-send`, { method: 'POST' });
+  }
+
+  // Draws, locks the year and emails everyone
+  async sendSanta(id: number): Promise<ApiResponse<SantaSendResult>> {
+    return this.request<SantaSendResult>(`/santa/events/${id}/send`, { method: 'POST' });
+  }
+
+  async resendSanta(id: number, participantId: number): Promise<ApiResponse<SantaEvent>> {
+    return this.request<SantaEvent>(`/santa/events/${id}/participants/${participantId}/resend`, { method: 'POST' });
   }
 }
 

@@ -20,6 +20,7 @@ export interface User {
   theme_preference?: string;
   language?: string;
   created_at?: string;
+  can_secret_santa?: boolean; // Secret Santa organizer: only then is it in the menu
 }
 
 export interface LoginResponse {
@@ -478,4 +479,54 @@ export interface GoCrumbsResult {
   expense_rate: number;
   tax_rate: number;
   notes: string[] | null; // warning codes, translated under gocrumbs.notes.* (older API versions sent null for none)
+}
+
+// ============================================
+// Secret Santa (organizers only)
+// ============================================
+
+export type SantaStatus = 'draft' | 'sent' | 'recorded';
+
+export interface SantaParticipant {
+  id: number;
+  name: string;
+  email: string;
+  emailed_at: string | null;
+}
+
+// The draw itself is never sent: my_recipient is only the logged-in organizer's own receiver
+export interface SantaEvent {
+  id: number;
+  year: number;
+  budget: number;
+  wishlist_url: string;
+  status: SantaStatus;
+  created_at: string;
+  sent_at: string | null;
+  participants: SantaParticipant[];
+  my_recipient?: string;
+}
+
+export interface SantaParticipantInput {
+  name: string;
+  email: string;
+  gives_to?: string; // email of who they gave to, only when recording a past year
+}
+
+export interface SantaEventInput {
+  year: number;
+  budget: number;
+  wishlist_url: string;
+  participants: SantaParticipantInput[];
+}
+
+export interface SantaSendResult {
+  event: SantaEvent;
+  failed: string[];
+}
+
+export interface SantaTestSendResult {
+  sent_to: string;
+  sent: number;
+  failed: string[];
 }

@@ -28,6 +28,7 @@ const GopherStash = lazy(() => import('./pages/GopherStash'));
 const GoWish = lazy(() => import('./pages/GoWish'));
 const GoWishList = lazy(() => import('./pages/GoWishList'));
 const GoCrumbs = lazy(() => import('./pages/GoCrumbs'));
+const SecretSanta = lazy(() => import('./pages/SecretSanta'));
 
 interface RouteProps {
   children: ReactNode;
@@ -240,6 +241,14 @@ function Header(): JSX.Element | null {
                 >
                   {t('header.goWish')}
                 </button>
+                {user.can_secret_santa && (
+                  <button
+                    className="user-menu-item"
+                    onClick={() => handleNavigation('/secret-santa')}
+                  >
+                    {t('header.secretSanta')}
+                  </button>
+                )}
                 <button 
                   className="user-menu-item"
                   onClick={() => handleNavigation('/suggestions')}
@@ -395,6 +404,14 @@ function AppRoutes(): JSX.Element {
             element={
               <ProtectedRoute>
                 <GoCrumbs />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/secret-santa"
+            element={
+              <ProtectedRoute>
+                <SecretSanta />
               </ProtectedRoute>
             }
           />

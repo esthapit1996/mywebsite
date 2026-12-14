@@ -12,6 +12,7 @@ A React + TypeScript frontend for the GopherDebt expense sharing and personal fi
 - **Receipt Scanning** — AI-powered receipt parsing via OpenAI on the backend (upload photo → auto-fill expenses). Photos over 4 MB, and formats the AI can't read (iPhone HEIC), are converted to JPEG in the browser first (server limit 14 MB); if the AI is busy, down or unreachable, it falls back to on-device OCR (Tesseract, reading English, Dutch, German, French and Italian receipts). Discounts on the receipt are applied to the amount
 - **Currency Conversion** — View amounts in 25 currencies, historical trend charts
 - **14 Themes** — 9 dark + 5 light themes, synced to user profile
+- **Secret Santa** — Only for organizers (the backend's `SANTA_ORGANIZERS`; the menu item shows when the profile says `can_secret_santa`). Set up a year's participants (name + email, no account needed), test-send every letter to yourself, then draw and email everyone in one go. The draw never repeats last year's pairs and is never shown, not even to the organizers: each only sees their own person. Past years drawn elsewhere can be recorded so the next draw avoids them
 - **i18n** — English and Italian translations (GoCrumbs is English only for now; texts missing in Italian fall back to English)
 - **Suggestion Box** — Feature suggestions with voting, comments, and status tracking
 - **Community** — Member list with special titles (Founder, Trailblazer, Mafia Boss)
@@ -86,6 +87,7 @@ src/
 │   ├── Community.tsx     # Member list with titles
 │   ├── Members.tsx       # User management + whitelist/blacklist
 │   ├── Settings.tsx      # Profile, avatar, password, language
+│   ├── SecretSanta.tsx   # Secret Santa years: participants, test send, draw & send (organizers only)
 │   └── pages_readme.md  # 📖 Documentation
 ├── components/
 │   ├── Avatar.tsx        # Avatar display component

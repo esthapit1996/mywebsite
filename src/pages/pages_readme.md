@@ -38,6 +38,7 @@ Pages are the main **route components** - each represents a full screen in the a
 | `Community.tsx` | `/community` | ✅ | All members with special titles |
 | `Members.tsx` | `/members` | ✅ | User management + whitelist/blacklist (founder) |
 | `Settings.tsx` | `/settings` | ✅ | Profile, avatar, password, language |
+| `SecretSanta.tsx` | `/secret-santa` | ✅ (organizers) | Secret Santa years: participants, test send, draw & send, resend |
 
 ---
 
@@ -507,3 +508,15 @@ Profile and preferences page.
 Full-page currency selection (25 currencies).
 
 Displays all currencies in a grid. Selecting one updates the display currency app-wide and navigates back.
+
+---
+
+## 🔧 SecretSanta.tsx
+
+Only for organizers: the menu item and the page need `user.can_secret_santa` (anyone else is sent to `/`), and the backend answers `404` to everyone else anyway.
+
+- **Years** (newest first) with a status badge: `draft`, `sent` or `recorded`. Each lists its participants; a sent year shows per person whether their email went out, with **Resend** (same name again).
+- **New year** starts from the latest year's people, budget and wishlist link, one year later. **Record a past year** adds a "gave to" picker per person, for a draw made outside the app (nothing is emailed; the next draw just avoids those pairs).
+- **Draft actions:** Edit, **Test send to me** (every letter to the logged-in organizer, marked `[TEST]`, with a made-up draw; nothing saved) and **Draw & send** (asks first; locks the year).
+- **Secrecy:** the API never sends the draw. `my_recipient` (the organizer's own person) stays hidden until **Show my person** is tapped.
+- Styles: the `santa-*` classes at the end of `index.css`. On phones each participant row in the form stacks: name and ×, then email, then "gave to".

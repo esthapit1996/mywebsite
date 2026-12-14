@@ -110,7 +110,7 @@ Main landing page after login.
 
 | Feature | Description |
 |---------|-------------|
-| **Debt Overview** | Per-person net debts across all groups; the title shows your net total: (You owe X in total) in red, (You are owed X in total) in green, or (All debts settled) |
+| **Debt Overview** | Per-person debts across all groups, summed from each group's simplified balances (the group pages' who-pays-whom), so the dashboard always matches the groups. The title shows your net total: (You owe X in total) in red, (You are owed X in total) in green, or (All debts settled). Expanding a person lists the amount per group; each line opens that group |
 | **Feature cards** | GoCrumbs card, then the GopherStash card, below the debt overview; each opens its page (`FeatureCard`) |
 | **Groups List** | All groups user belongs to with balance indicator |
 | **Create Group** | Modal with name, description, emoji picker, member selection |

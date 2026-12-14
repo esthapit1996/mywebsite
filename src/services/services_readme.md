@@ -109,7 +109,8 @@ async request(endpoint, options = {}) {
 | Method | Parameters | HTTP | Endpoint | Description |
 |--------|------------|------|----------|-------------|
 | `createGroup` | `name, description, emoji` | POST | `/groups` | Create new group |
-| `getGroups` | - | GET | `/groups` | List user's groups |
+| `getGroups` | - | GET | `/groups` | List user's groups (in their own order) |
+| `reorderGroups` | `groupIds` | PUT | `/groups/order` | Save the user's own group order (first shows first) |
 | `getGroup` | `groupId` | GET | `/groups/:id` | Get single group |
 | `updateGroup` | `groupId, name, description` | PUT | `/groups/:id` | Update group details |
 | `deleteGroup` | `groupId` | DELETE | `/groups/:id` | Delete group |

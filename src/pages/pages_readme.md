@@ -90,7 +90,7 @@ Registration form with name, email, password.
 
 ---
 
-## 🔧 Dashboard.jsx
+## 🔧 Dashboard.tsx
 
 Main landing page after login.
 
@@ -112,7 +112,7 @@ Main landing page after login.
 |---------|-------------|
 | **Debt Overview** | Per-person debts across all groups, summed from each group's simplified balances (the group pages' who-pays-whom), so the dashboard always matches the groups. The title shows your net total: (You owe X in total) in red, (You are owed X in total) in green, or (All debts settled). Expanding a person lists the amount per group; each line opens that group |
 | **Feature cards** | GoCrumbs card, then the GopherStash card, below the debt overview; each opens its page (`FeatureCard`) |
-| **Groups List** | All groups user belongs to with balance indicator |
+| **My Groups** | All groups the user belongs to, in their own order (`SortableGroupList`). Tap a group to open it; hold it (~0.3 s) and drag up or down to reorder, on touch and mouse; Alt + ↑/↓ moves the focused group. The new order shows at once and is saved per user (`PUT /groups/order`); if saving fails the old order comes back with an error |
 | **Create Group** | Modal with name, description, emoji picker, member selection |
 
 ### Key Functions
@@ -120,6 +120,7 @@ Main landing page after login.
 | Function | Description |
 |----------|-------------|
 | `loadGroups()` | Fetches user's groups from API |
+| `reorderGroups(next)` | Shows the new group order, saves it, restores the old one on failure |
 | `loadDebtOverview()` | Fetches overall debt summary |
 | `handleCreateGroup()` | Creates new group with selected members |
 

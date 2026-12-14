@@ -4,7 +4,7 @@ A React + TypeScript frontend for the GopherDebt expense sharing and personal fi
 
 ## Features
 
-- **Group Expenses** — Create groups, add members, split expenses (equal/exact/percentage)
+- **Group Expenses** — Create groups, add members, split expenses (equal/exact/percentage); hold a group on the home page and drag it to reorder your list
 - **Balances & Settlements** — View who owes whom, record payments
 - **GopherStash** — Personal expense tracker with categories, receipt scanning, and chart views (pie/bar/pills)
 - **GoWish** — Wishlist of things you want to buy (name, optional why, link and cost) with a running total, personal or in shared wish groups with other members
@@ -94,7 +94,8 @@ src/
 │   ├── MoneyInput.tsx    # Amount input that accepts "4000,50", "4.000,50" and "1,200" + parseMoney()
 │   ├── WishBoard.tsx     # GoWish total, list and add/edit modal (personal + shared)
 │   ├── ReceiptScanner.tsx # Receipt scanning (OpenAI via backend, OCR fallback) + receiptAmount()
-│   └── GroupEmojiPicker.tsx # Group icon picker (debt groups + GoWish groups)
+│   ├── GroupEmojiPicker.tsx # Group icon picker (debt groups + GoWish groups)
+│   └── SortableGroupList.tsx # Home "My Groups" list: hold and drag to reorder
 ├── constants/
 │   └── gocrumbs.ts      # GoCrumbs route, limits (incl. 15 pages per work type), federal states
 ├── context/

@@ -105,6 +105,8 @@
     "creating": "Creazione...",
     "createGroup": "Crea Gruppo",
     "failedLoadGroups": "Caricamento gruppi fallito",
+    "failedSaveOrder": "Salvataggio dell'ordine dei gruppi fallito",
+    "reorderHint": "Tieni premuto e trascina per riordinare",
     "failedCreateGroup": "Creazione gruppo fallita",
     "failedLoadDebt": "Caricamento panoramica debiti fallito"
   },

@@ -194,6 +194,17 @@ export default function SecretSanta() {
     }
   };
 
+  // After a failed send the server may still have drawn the year (e.g. the response was lost), so
+  // the page shows what's really saved instead of a draft that can't be sent again
+  const reloadEvents = async () => {
+    try {
+      const res = await api.getSantaEvents();
+      setEvents(res.data || []);
+    } catch {
+      // keep what's shown; the send error is already on screen
+    }
+  };
+
   const handleTestSend = async (event: SantaEvent, to: string) => {
     await run(`test-${event.id}`, async () => {
       const res = await api.testSendSanta(event.id, to);
@@ -212,7 +223,7 @@ export default function SecretSanta() {
     const { event } = confirm;
     if (confirm.kind === 'send') {
       await run(`send-${event.id}`, async () => {
-        const res = await api.sendSanta(event.id);
+        const res = await api.sendSanta(event.id).catch(async err => { await reloadEvents(); throw err; });
         if (!res.data) return;
         replaceEvent(res.data.event);
         if (res.data.failed.length) setError(t('santa.sentSome', { failed: res.data.failed.join(', ') }));
@@ -221,7 +232,7 @@ export default function SecretSanta() {
     } else {
       const { participant } = confirm;
       await run(`resend-${participant.id}`, async () => {
-        const res = await api.resendSanta(event.id, participant.id);
+        const res = await api.resendSanta(event.id, participant.id).catch(async err => { await reloadEvents(); throw err; });
         if (res.data) replaceEvent(res.data);
         setNotice(t('santa.resent', { name: participant.name }));
       });

@@ -4,7 +4,12 @@ import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import LoadingSpinner from '../components/LoadingSpinner';
-import type { SantaEvent, SantaEventInput, SantaParticipantInput } from '../types';
+import SantaPreviewModal, { SantaPreviewSource } from '../components/SantaPreviewModal';
+import SantaConfirmModal from '../components/SantaConfirmModal';
+import SantaTestSendModal from '../components/SantaTestSendModal';
+import type {
+  SantaEmailContent, SantaEvent, SantaEventInput, SantaOrganizer, SantaParticipant, SantaParticipantInput,
+} from '../types';
 
 // Organizers only (the backend checks too). The draw is never shown: each organizer takes part
 // and only sees their own receiver, behind a tap.
@@ -17,10 +22,23 @@ interface FormState {
   year: string;
   budget: string;
   wishlist_url: string;
+  content: SantaEmailContent;
   participants: SantaParticipantInput[];
 }
 
+// Asking before real emails go out: the whole year, or one person again
+type Confirm =
+  | { kind: 'send'; event: SantaEvent }
+  | { kind: 'resend'; event: SantaEvent; participant: SantaParticipant };
+
 const NAME_MAX = 40;
+const SUBJECT_MAX = 150;
+const TEXT_MAX = 2000;
+const URL_MAX = 500;
+
+const contentOf = (e: SantaEmailContent): SantaEmailContent => ({
+  subject: e.subject, message: e.message, rules: e.rules, meme_url: e.meme_url,
+});
 const MIN_PARTICIPANTS = 3;
 const MAX_PARTICIPANTS = 30;
 
@@ -37,13 +55,22 @@ export default function SecretSanta() {
   const [revealed, setRevealed] = useState<number | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
   const [formError, setFormError] = useState('');
+  const [defaults, setDefaults] = useState<SantaEmailContent | null>(null);
+  const [preview, setPreview] = useState<SantaPreviewSource | null>(null);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [organizers, setOrganizers] = useState<SantaOrganizer[]>([]);
+  const [testing, setTesting] = useState<SantaEvent | null>(null); // the year whose test send is being set up
 
   useEffect(() => {
     if (!user?.can_secret_santa) return;
     (async () => {
       try {
-        const res = await api.getSantaEvents();
-        setEvents(res.data || []);
+        const [events_res, defaults_res, organizers_res] = await Promise.all([
+          api.getSantaEvents(), api.getSantaDefaults(), api.getSantaOrganizers(),
+        ]);
+        setEvents(events_res.data || []);
+        setDefaults(defaults_res.data || null);
+        setOrganizers(organizers_res.data || []);
       } catch (err) {
         setError(err instanceof Error ? err.message : t('santa.loadFailed'));
       } finally {
@@ -62,7 +89,7 @@ export default function SecretSanta() {
     });
   };
 
-  // A new year starts from the latest one: same people, budget and wishlist, next year
+  // A new year starts from the latest one: same people, budget, wishlist and email texts, next year
   const openCreate = (mode: 'create' | 'record') => {
     const latest = events[0];
     const year = latest ? latest.year + (mode === 'create' ? 1 : 0) : new Date().getFullYear();
@@ -72,6 +99,7 @@ export default function SecretSanta() {
       year: String(mode === 'record' && latest ? latest.year - 1 : year),
       budget: String(latest?.budget ?? 30),
       wishlist_url: latest?.wishlist_url ?? '',
+      content: latest ? contentOf(latest) : defaults ?? { subject: '', message: '', rules: '', meme_url: '' },
       participants: latest
         ? latest.participants.map(p => ({ name: p.name, email: p.email, gives_to: '' }))
         : [emptyParticipant(), emptyParticipant(), emptyParticipant()],
@@ -86,10 +114,34 @@ export default function SecretSanta() {
       year: String(event.year),
       budget: String(event.budget),
       wishlist_url: event.wishlist_url,
+      content: contentOf(event),
       participants: event.participants.map(p => ({ name: p.name, email: p.email, gives_to: '' })),
     });
     setFormError('');
   };
+
+  const setContent = (field: keyof SantaEmailContent, value: string) => {
+    setForm(prev => prev && { ...prev, content: { ...prev.content, [field]: value } });
+  };
+
+  const previewForm = () => {
+    if (!form) return;
+    setPreview({
+      year: Number(form.year) || new Date().getFullYear(),
+      budget: Number(form.budget) || 1,
+      wishlist_url: form.wishlist_url,
+      content: form.content,
+      people: form.participants,
+    });
+  };
+
+  const previewEvent = (event: SantaEvent) => setPreview({
+    year: event.year,
+    budget: event.budget,
+    wishlist_url: event.wishlist_url,
+    content: contentOf(event),
+    people: event.participants,
+  });
 
   const setParticipant = (index: number, field: keyof SantaParticipantInput, value: string) => {
     setForm(prev => prev && {
@@ -105,6 +157,7 @@ export default function SecretSanta() {
       year: Number(form.year),
       budget: Number(form.budget),
       wishlist_url: form.wishlist_url.trim(),
+      ...form.content,
       participants: form.participants.map(p => ({
         name: p.name.trim(),
         email: p.email.trim(),
@@ -141,30 +194,40 @@ export default function SecretSanta() {
     }
   };
 
-  const handleTestSend = (event: SantaEvent) => run(`test-${event.id}`, async () => {
-    const res = await api.testSendSanta(event.id);
-    const result = res.data;
-    if (!result) return;
-    setNotice(result.failed.length
-      ? t('santa.testSentSome', { sent: result.sent, to: result.sent_to, failed: result.failed.join(', ') })
-      : t('santa.testSent', { count: result.sent, to: result.sent_to }));
-  });
-
-  const handleSend = (event: SantaEvent) => {
-    if (!window.confirm(t('santa.sendConfirm', { year: event.year, count: event.participants.length }))) return;
-    return run(`send-${event.id}`, async () => {
-      const res = await api.sendSanta(event.id);
-      if (!res.data) return;
-      replaceEvent(res.data.event);
-      if (res.data.failed.length) setError(t('santa.sentSome', { failed: res.data.failed.join(', ') }));
-      else setNotice(t('santa.sentAll', { count: res.data.event.participants.length }));
+  const handleTestSend = async (event: SantaEvent, to: string) => {
+    await run(`test-${event.id}`, async () => {
+      const res = await api.testSendSanta(event.id, to);
+      const result = res.data;
+      if (!result) return;
+      setNotice(result.failed.length
+        ? t('santa.testSentSome', { sent: result.sent, to: result.sent_to, failed: result.failed.join(', ') })
+        : t('santa.testSent', { count: result.sent, to: result.sent_to }));
     });
+    setTesting(null);
   };
 
-  const handleResend = (event: SantaEvent, participant_id: number) => run(`resend-${participant_id}`, async () => {
-    const res = await api.resendSanta(event.id, participant_id);
-    if (res.data) replaceEvent(res.data);
-  });
+  // Runs only from the confirm pop-up
+  const confirmed = async () => {
+    if (!confirm) return;
+    const { event } = confirm;
+    if (confirm.kind === 'send') {
+      await run(`send-${event.id}`, async () => {
+        const res = await api.sendSanta(event.id);
+        if (!res.data) return;
+        replaceEvent(res.data.event);
+        if (res.data.failed.length) setError(t('santa.sentSome', { failed: res.data.failed.join(', ') }));
+        else setNotice(t('santa.sentAll', { count: res.data.event.participants.length }));
+      });
+    } else {
+      const { participant } = confirm;
+      await run(`resend-${participant.id}`, async () => {
+        const res = await api.resendSanta(event.id, participant.id);
+        if (res.data) replaceEvent(res.data);
+        setNotice(t('santa.resent', { name: participant.name }));
+      });
+    }
+    setConfirm(null);
+  };
 
   const handleDelete = (event: SantaEvent) => {
     const key = event.status === 'draft' ? 'santa.deleteDraftConfirm' : 'santa.deleteConfirm';
@@ -255,7 +318,7 @@ export default function SecretSanta() {
                     <button
                       className="btn btn-outline btn-sm"
                       disabled={busy !== null}
-                      onClick={() => handleResend(event, p.id)}
+                      onClick={() => setConfirm({ kind: 'resend', event, participant: p })}
                     >
                       {busy === `resend-${p.id}` ? t('santa.sending') : t('santa.resend')}
                     </button>
@@ -271,10 +334,13 @@ export default function SecretSanta() {
                 <button className="btn btn-outline btn-sm" disabled={busy !== null} onClick={() => openEdit(event)}>
                   {t('santa.edit')}
                 </button>
-                <button className="btn btn-outline btn-sm" disabled={busy !== null} onClick={() => handleTestSend(event)}>
+                <button className="btn btn-outline btn-sm" disabled={busy !== null} onClick={() => previewEvent(event)}>
+                  👀 {t('santa.preview')}
+                </button>
+                <button className="btn btn-outline btn-sm" disabled={busy !== null} onClick={() => setTesting(event)}>
                   {busy === `test-${event.id}` ? t('santa.sending') : `🧪 ${t('santa.testSend')}`}
                 </button>
-                <button className="btn btn-primary btn-sm" disabled={busy !== null} onClick={() => handleSend(event)}>
+                <button className="btn btn-primary btn-sm" disabled={busy !== null} onClick={() => setConfirm({ kind: 'send', event })}>
                   {busy === `send-${event.id}` ? t('santa.sending') : `🎲 ${t('santa.drawAndSend')}`}
                 </button>
               </>
@@ -283,7 +349,7 @@ export default function SecretSanta() {
               {t('common.delete')}
             </button>
           </div>
-          {event.status === 'draft' && <p className="santa-hint">{t('santa.testHint')}</p>}
+          {event.status === 'draft' && <p className="santa-hint">{t('santa.testHint', { count: event.participants.length })}</p>}
         </div>
       ))}
 
@@ -340,6 +406,61 @@ export default function SecretSanta() {
                     onChange={e => setForm({ ...form, wishlist_url: e.target.value })}
                   />
                 </div>
+
+                <fieldset className="santa-email-fields">
+                  <legend className="form-label">✉️ {t('santa.emailSection')}</legend>
+                  <p className="santa-hint" style={{ marginTop: 0, marginBottom: '12px' }}>{t('santa.placeholdersHint')}</p>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="santa-subject">{t('santa.subject')}</label>
+                    <input
+                      id="santa-subject"
+                      type="text"
+                      className="form-input"
+                      maxLength={SUBJECT_MAX}
+                      value={form.content.subject}
+                      onChange={e => setContent('subject', e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="santa-message">{t('santa.message')}</label>
+                    <textarea
+                      id="santa-message"
+                      className="form-input"
+                      rows={3}
+                      maxLength={TEXT_MAX}
+                      value={form.content.message}
+                      onChange={e => setContent('message', e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="santa-rules">{t('santa.rules')}</label>
+                    <textarea
+                      id="santa-rules"
+                      className="form-input"
+                      rows={5}
+                      maxLength={TEXT_MAX}
+                      value={form.content.rules}
+                      onChange={e => setContent('rules', e.target.value)}
+                    />
+                    <p className="santa-hint" style={{ marginTop: '4px' }}>{t('santa.rulesHint')}</p>
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="form-label" htmlFor="santa-meme">
+                      {t('santa.memeLink')} <span className="text-muted">({t('common.optional')})</span>
+                    </label>
+                    <input
+                      id="santa-meme"
+                      type="url"
+                      className="form-input"
+                      maxLength={URL_MAX}
+                      placeholder="https://..."
+                      value={form.content.meme_url}
+                      onChange={e => setContent('meme_url', e.target.value)}
+                    />
+                  </div>
+                </fieldset>
 
                 <label className="form-label">{t('santa.participants', { count: form.participants.length })}</label>
                 {form.participants.map((p, i) => (
@@ -403,6 +524,11 @@ export default function SecretSanta() {
                 {formError && <div className="alert alert-error" style={{ marginTop: '16px' }}>{formError}</div>}
               </div>
               <div className="modal-footer">
+                {form.mode !== 'record' && (
+                  <button type="button" className="btn btn-outline santa-footer-preview" onClick={previewForm}>
+                    👀 {t('santa.preview')}
+                  </button>
+                )}
                 <button type="button" className="btn btn-outline" onClick={() => setForm(null)}>
                   {t('common.cancel')}
                 </button>
@@ -413,6 +539,37 @@ export default function SecretSanta() {
             </form>
           </div>
         </div>
+      )}
+
+      {testing && (
+        <SantaTestSendModal
+          year={testing.year}
+          letters={testing.participants.length}
+          organizers={organizers}
+          me={user.email}
+          busy={busy !== null}
+          onSend={to => handleTestSend(testing, to)}
+          onCancel={() => setTesting(null)}
+        />
+      )}
+
+      {preview && <SantaPreviewModal source={preview} onClose={() => setPreview(null)} />}
+
+      {confirm && (
+        <SantaConfirmModal
+          title={confirm.kind === 'send'
+            ? t('santa.confirmSendTitle', { year: confirm.event.year })
+            : t('santa.confirmResendTitle', { name: confirm.participant.name })}
+          subject={confirm.event.subject}
+          people={confirm.kind === 'send' ? confirm.event.participants : [confirm.participant]}
+          warning={confirm.kind === 'send' ? t('santa.confirmSendWarning') : t('santa.confirmResendWarning', { name: confirm.participant.name })}
+          confirmLabel={confirm.kind === 'send'
+            ? t('santa.confirmSend', { count: confirm.event.participants.length })
+            : t('santa.confirmResend', { name: confirm.participant.name })}
+          busy={busy !== null}
+          onConfirm={confirmed}
+          onCancel={() => setConfirm(null)}
+        />
       )}
     </div>
   );

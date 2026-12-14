@@ -262,12 +262,15 @@ async request(endpoint, options = {}) {
 
 | Method | Parameters | HTTP | Endpoint | Description |
 |--------|------------|------|----------|-------------|
-| `getSantaEvents` | - | GET | `/santa/events` | Every year, newest first, with participants and `my_recipient` (the caller's own person) |
+| `getSantaDefaults` | - | GET | `/santa/defaults` | The default email texts a first year starts with |
+| `previewSanta` | `input: SantaPreviewInput` | POST | `/santa/preview` | One letter exactly as it would be sent (`from`, `to`, `subject`, `html`, `text`), from unsaved texts; nothing is drawn, saved or sent |
+| `getSantaEvents` | - | GET | `/santa/events` | Every year, newest first, with participants, email texts and `my_recipient` (the caller's own person) |
 | `createSantaEvent` | `input: SantaEventInput` | POST | `/santa/events` | New draft year |
 | `recordSantaEvent` | `input: SantaEventInput` | POST | `/santa/events/record` | A past year drawn elsewhere; each participant needs `gives_to` (an email) |
 | `updateSantaEvent` | `id, input: SantaEventInput` | PUT | `/santa/events/:id` | Edit a draft |
 | `deleteSantaEvent` | `id` | DELETE | `/santa/events/:id` | Delete a year |
-| `testSendSanta` | `id` | POST | `/santa/events/:id/test-send` | Every letter to the caller, marked `[TEST]`, from a made-up draw; nothing saved |
+| `getSantaOrganizers` | - | GET | `/santa/organizers` | Who a test send can go to: each organizer's `email` and `name` |
+| `testSendSanta` | `id, to` | POST | `/santa/events/:id/test-send` | Every letter to the organizer `to`, marked `[TEST]`, from a made-up draw; nothing saved |
 | `sendSanta` | `id` | POST | `/santa/events/:id/send` | Draw, lock and email everyone; `failed` lists names whose email didn't go out |
 | `resendSanta` | `id, participantId` | POST | `/santa/events/:id/participants/:participantId/resend` | Email one person again, same name |
 

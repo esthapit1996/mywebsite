@@ -401,8 +401,9 @@ body {
   margin-top: -2px;
 }
 
-/* The header's random greeting always takes exactly one line, so the header keeps the same height
-   whichever greeting is picked; on a screen too narrow for it, it ends in "..." instead of wrapping */
+/* The header's random greeting has the same height whichever greeting is picked: one line that ends in
+   "..." on a screen too narrow for it, and a fixed height, because an emoji is drawn with a taller
+   emoji font and would otherwise make the line (and the whole header) taller */
 .header .logo,
 .logo-text {
   min-width: 0;
@@ -412,6 +413,8 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  height: 1.3em;
+  line-height: 1.3em;
 }
 
 .nav {

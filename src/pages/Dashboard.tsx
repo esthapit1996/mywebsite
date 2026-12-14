@@ -52,6 +52,9 @@ function FeatureCard({ emoji, title, tagline, onClick }: { emoji: string; title:
 export default function Dashboard() {
   const { user: currentUser } = useAuth();
   const { formatAmount } = useCurrency();
+  // Debt amounts: positive = they owe you (green, +), negative = you owe them (red, -)
+  const amountColor = (amount: number) => (amount > 0 ? 'var(--success-color, #22c55e)' : 'var(--error-color, #ef4444)');
+  const signedAmount = (amount: number) => `${amount > 0 ? '+' : '-'}${formatAmount(Math.abs(amount))}`;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [groups, setGroups] = useState<Group[]>([]);
@@ -307,31 +310,61 @@ export default function Dashboard() {
                       </div>
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '10px' }}>
-                        {/* One line per group: that group's who-pays-whom between you two, as its page shows it */}
-                        {debtDetails[item.user.id].map(detail => (
-                          <div key={detail.group_id} onClick={() => navigate(`/groups/${detail.group_id}`)} style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            background: 'var(--bg, #f8fafc)',
-                            fontSize: '0.85rem',
-                            gap: '12px',
-                            cursor: 'pointer',
-                          }}>
-                            <div style={{ flex: 1, minWidth: 0, fontWeight: 500 }}>
-                              📁 {detail.group_name}
+                        {/* Per group: that group's who-pays-whom between you two (as its page shows it), then
+                            the open expenses between you two behind it, newest first */}
+                        {debtDetails[item.user.id].map(detail => {
+                          const expenses = detail.expenses ?? [];
+                          const expenses_total = expenses.reduce((sum, e) => sum + e.amount, 0);
+                          const simplified = Math.abs(expenses_total - detail.amount) > 0.01;
+                          return (
+                            <div key={detail.group_id} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                              <div onClick={() => navigate(`/groups/${detail.group_id}`)} style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                padding: '8px 10px',
+                                borderRadius: '8px',
+                                background: 'var(--bg, #f8fafc)',
+                                fontSize: '0.85rem',
+                                gap: '12px',
+                                cursor: 'pointer',
+                              }}>
+                                <div style={{ flex: 1, minWidth: 0, fontWeight: 600 }}>
+                                  📁 {detail.group_name}
+                                </div>
+                                <span style={{ fontWeight: 600, whiteSpace: 'nowrap', color: amountColor(detail.amount) }}>
+                                  {signedAmount(detail.amount)}
+                                </span>
+                              </div>
+                              {expenses.map(expense => (
+                                <div key={expense.expense_id} onClick={() => navigate(`/groups/${detail.group_id}?expense=${expense.expense_id}`)} style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  padding: '6px 10px 6px 28px',
+                                  fontSize: '0.82rem',
+                                  gap: '12px',
+                                  cursor: 'pointer',
+                                }}>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div style={{ fontWeight: 500 }}>{expense.description}</div>
+                                    <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
+                                      📅 {new Date(expense.created_at).toLocaleDateString()}
+                                    </div>
+                                  </div>
+                                  <span style={{ whiteSpace: 'nowrap', color: amountColor(expense.amount) }}>
+                                    {signedAmount(expense.amount)}
+                                  </span>
+                                </div>
+                              ))}
+                              {simplified && (
+                                <div style={{ padding: '2px 10px 0 28px', color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+                                  {t('dashboard.simplifiedNote')}
+                                </div>
+                              )}
                             </div>
-                            <span style={{
-                              fontWeight: 600,
-                              whiteSpace: 'nowrap',
-                              color: detail.amount > 0 ? 'var(--success-color, #22c55e)' : 'var(--error-color, #ef4444)',
-                            }}>
-                              {detail.amount > 0 ? '+' : '-'}{formatAmount(Math.abs(detail.amount))}
-                            </span>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

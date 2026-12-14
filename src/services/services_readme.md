@@ -98,7 +98,7 @@ async request(endpoint, options = {}) {
 | `getAllUsers` | - | GET | `/users` | List all users |
 | `deleteUser` | `userId` | DELETE | `/users/:id` | Delete a user |
 | `getDebtOverview` | - | GET | `/debt-overview` | User's debts across groups |
-| `getDebtDetails` | `userId` | GET | `/debt-overview/:id` | What you and that user owe each other, per group |
+| `getDebtDetails` | `userId` | GET | `/debt-overview/:id` | What you and that user owe each other, per group, with the open expenses behind each |
 | `getPaymentHistory` | - | GET | `/payment-history` | User's payment history |
 | `clearPaymentHistory` | - | DELETE | `/payment-history` | Clear payment history |
 

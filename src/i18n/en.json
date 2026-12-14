@@ -88,6 +88,7 @@
     "noDebts": "You have no outstanding debts.",
     "loadingDetails": "Loading details...",
     "noDetails": "No detail items found.",
+    "simplifiedNote": "This group simplifies who pays whom across its members, so these expenses don't add up to the group amount.",
     "myGroups": "My Groups",
     "newGroup": "+ New Group",
     "noGroups": "No groups yet",

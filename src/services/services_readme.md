@@ -264,13 +264,15 @@ async request(endpoint, options = {}) {
 |--------|------------|------|----------|-------------|
 | `getSantaDefaults` | - | GET | `/santa/defaults` | The default email texts a first year starts with |
 | `previewSanta` | `input: SantaPreviewInput` | POST | `/santa/preview` | One letter exactly as it would be sent (`from`, `to`, `subject`, `html`, `text`), from unsaved texts; nothing is drawn, saved or sent |
-| `getSantaEvents` | - | GET | `/santa/events` | Every year, newest first, with participants, email texts and `my_recipient` (the caller's own person) |
+| `getSantaEvents` | - | GET | `/santa/events` | Every year, newest first, with participants (each with `address_status`), email texts and `my_recipient` (the caller's own person) |
 | `createSantaEvent` | `input: SantaEventInput` | POST | `/santa/events` | New draft year |
 | `recordSantaEvent` | `input: SantaEventInput` | POST | `/santa/events/record` | A past year drawn elsewhere; each participant needs `gives_to` (an email) |
 | `updateSantaEvent` | `id, input: SantaEventInput` | PUT | `/santa/events/:id` | Edit a draft |
 | `deleteSantaEvent` | `id` | DELETE | `/santa/events/:id` | Delete a year |
 | `getSantaOrganizers` | - | GET | `/santa/organizers` | Who a test send can go to: each organizer's `email` and `name` |
 | `testSendSanta` | `id, to` | POST | `/santa/events/:id/test-send` | Every letter to the organizer `to`, marked `[TEST]`, from a made-up draw; nothing saved |
+| `checkSantaAddresses` | `id` | POST | `/santa/events/:id/check-addresses` | A short notice with no names to each participant whose address is unchecked or bounced; returns the year, `sent` and `failed` |
+| `scanSantaBounces` | - | POST | `/santa/bounces/scan` | Reads the sending account's inbox for bounces to checks still waiting; `{read, bounced}` |
 | `sendSanta` | `id` | POST | `/santa/events/:id/send` | Draw, lock and email everyone; `failed` lists names whose email didn't go out |
 | `resendSanta` | `id, participantId` | POST | `/santa/events/:id/participants/:participantId/resend` | Email one person again, same name |
 

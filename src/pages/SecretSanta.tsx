@@ -1,11 +1,11 @@
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, useRef, FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import LoadingSpinner from '../components/LoadingSpinner';
 import SantaPreviewModal, { SantaPreviewSource } from '../components/SantaPreviewModal';
-import SantaConfirmModal from '../components/SantaConfirmModal';
+import SantaConfirmModal, { SantaConfirmNote } from '../components/SantaConfirmModal';
 import SantaTestSendModal from '../components/SantaTestSendModal';
 import type {
   SantaEmailContent, SantaEvent, SantaEventInput, SantaOrganizer, SantaParticipant, SantaParticipantInput,
@@ -26,10 +26,18 @@ interface FormState {
   participants: SantaParticipantInput[];
 }
 
-// Asking before real emails go out: the whole year, or one person again
+// Asking before real emails go out: the whole year, one person again, or the address check notices
 type Confirm =
   | { kind: 'send'; event: SantaEvent }
-  | { kind: 'resend'; event: SantaEvent; participant: SantaParticipant };
+  | { kind: 'resend'; event: SantaEvent; participant: SantaParticipant }
+  | { kind: 'check'; event: SantaEvent };
+
+// While an address check waits for bounces, the inbox is read this often
+const SCAN_EVERY = 20_000;
+
+// Who "Check addresses" emails: addresses never checked (or too long ago), and ones that bounced
+const toCheck = (event: SantaEvent) =>
+  event.participants.filter(p => p.address_status === 'unchecked' || p.address_status === 'bounced');
 
 const NAME_MAX = 40;
 const SUBJECT_MAX = 150;
@@ -60,6 +68,8 @@ export default function SecretSanta() {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [organizers, setOrganizers] = useState<SantaOrganizer[]>([]);
   const [testing, setTesting] = useState<SantaEvent | null>(null); // the year whose test send is being set up
+  const [scan_stopped, setScanStopped] = useState(false); // reading bounces failed: wait for a tap
+  const last_scan = useRef(0);
 
   useEffect(() => {
     if (!user?.can_secret_santa) return;
@@ -78,6 +88,27 @@ export default function SecretSanta() {
       }
     })();
   }, [user?.can_secret_santa]);
+
+  // Reads the inbox for bounces, then shows the years with what it found
+  const scanBounces = async () => {
+    last_scan.current = Date.now();
+    try {
+      await api.scanSantaBounces();
+      const res = await api.getSantaEvents();
+      setEvents(res.data || []);
+    } catch (err) {
+      setScanStopped(true);
+      setError(err instanceof Error ? err.message : t('santa.scanFailed'));
+    }
+  };
+
+  // Keep reading while a draft has an address waiting: it shows ✓ once no bounce came for a while
+  const waiting = events.some(e => e.status === 'draft' && e.participants.some(p => p.address_status === 'pending'));
+  useEffect(() => {
+    if (!waiting || scan_stopped) return;
+    const timer = window.setTimeout(scanBounces, Math.max(0, last_scan.current + SCAN_EVERY - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [waiting, scan_stopped, events]);
 
   if (!user?.can_secret_santa) return <Navigate to="/" />;
   if (loading) return <LoadingSpinner message={t('santa.loading')} />;
@@ -221,7 +252,17 @@ export default function SecretSanta() {
   const confirmed = async () => {
     if (!confirm) return;
     const { event } = confirm;
-    if (confirm.kind === 'send') {
+    if (confirm.kind === 'check') {
+      await run(`check-${event.id}`, async () => {
+        const res = await api.checkSantaAddresses(event.id);
+        if (!res.data) return;
+        replaceEvent(res.data.event);
+        last_scan.current = Date.now();
+        setScanStopped(false);
+        if (res.data.failed.length) setError(t('santa.checkSentSome', { sent: res.data.sent, failed: res.data.failed.join(', ') }));
+        else setNotice(t('santa.checkSent', { count: res.data.sent }));
+      });
+    } else if (confirm.kind === 'send') {
       await run(`send-${event.id}`, async () => {
         const res = await api.sendSanta(event.id).catch(async err => { await reloadEvents(); throw err; });
         if (!res.data) return;
@@ -249,11 +290,60 @@ export default function SecretSanta() {
     });
   };
 
-  const participantStatus = (event: SantaEvent, emailed_at: string | null) => {
+  // Before the draw: whether the address works. After: whether the email went out.
+  const participantStatus = (event: SantaEvent, p: SantaParticipant) => {
+    if (event.status === 'draft') {
+      switch (p.address_status) {
+        case 'ok': return <span className="santa-status santa-status-ok">✓ {t('santa.addressOk')}</span>;
+        case 'pending': return <span className="santa-status">⏳ {t('santa.addressPending')}</span>;
+        case 'bounced': return <span className="santa-status santa-status-bad">✗ {t('santa.addressBounced')}</span>;
+        default: return <span className="santa-status">📭 {t('santa.addressUnchecked')}</span>;
+      }
+    }
     if (event.status !== 'sent') return null;
-    return emailed_at
+    return p.emailed_at
       ? <span className="santa-status santa-status-ok">✓ {t('santa.emailed')}</span>
       : <span className="santa-status santa-status-warn">⚠️ {t('santa.notEmailed')}</span>;
+  };
+
+  // What the confirm pop-up says. It reads the year as shown now, so a bounce read while it's open counts.
+  const confirmView = (c: Confirm) => {
+    const event = events.find(e => e.id === c.event.id) ?? c.event;
+    if (c.kind === 'check') {
+      const people = toCheck(event);
+      return {
+        title: t('santa.confirmCheckTitle', { year: event.year }),
+        people,
+        blocked: people.length === 0,
+        warning: t('santa.confirmCheckWarning', { year: event.year }),
+        confirmLabel: t('santa.confirmCheck', { count: people.length }),
+      };
+    }
+    if (c.kind === 'resend') {
+      return {
+        title: t('santa.confirmResendTitle', { name: c.participant.name }),
+        subject: event.subject,
+        people: [c.participant],
+        warning: t('santa.confirmResendWarning', { name: c.participant.name }),
+        confirmLabel: t('santa.confirmResend', { name: c.participant.name }),
+      };
+    }
+    const names = (...statuses: string[]) =>
+      event.participants.filter(p => statuses.includes(p.address_status)).map(p => p.name).join(', ');
+    const bounced = names('bounced');
+    const unchecked = names('unchecked', 'pending');
+    const notes: SantaConfirmNote[] = [];
+    if (bounced) notes.push({ text: t('santa.sendBounced', { names: bounced }), tone: 'error' });
+    if (unchecked) notes.push({ text: t('santa.sendUnchecked', { names: unchecked }), tone: 'warn' });
+    return {
+      title: t('santa.confirmSendTitle', { year: event.year }),
+      subject: event.subject,
+      people: event.participants,
+      notes,
+      blocked: bounced !== '',
+      warning: t('santa.confirmSendWarning'),
+      confirmLabel: t('santa.confirmSend', { count: event.participants.length }),
+    };
   };
 
   return (
@@ -322,9 +412,12 @@ export default function SecretSanta() {
                 <div className="santa-person-who">
                   <span className="santa-person-name">{p.name}</span>
                   <span className="santa-person-email">{p.email}</span>
+                  {event.status === 'draft' && p.address_status === 'bounced' && p.address_bounce && (
+                    <span className="santa-person-bounce">{p.address_bounce}</span>
+                  )}
                 </div>
                 <div className="santa-person-state">
-                  {participantStatus(event, p.emailed_at)}
+                  {participantStatus(event, p)}
                   {event.status === 'sent' && (
                     <button
                       className="btn btn-outline btn-sm"
@@ -351,6 +444,22 @@ export default function SecretSanta() {
                 <button className="btn btn-outline btn-sm" disabled={busy !== null} onClick={() => setTesting(event)}>
                   {busy === `test-${event.id}` ? t('santa.sending') : `🧪 ${t('santa.testSend')}`}
                 </button>
+                <button
+                  className="btn btn-outline btn-sm"
+                  disabled={busy !== null || toCheck(event).length === 0}
+                  onClick={() => setConfirm({ kind: 'check', event })}
+                >
+                  {busy === `check-${event.id}`
+                    ? t('santa.sending')
+                    : toCheck(event).length
+                      ? `📬 ${t('santa.checkAddresses', { count: toCheck(event).length })}`
+                      : `✓ ${t('santa.addressesChecked')}`}
+                </button>
+                {scan_stopped && event.participants.some(p => p.address_status === 'pending') && (
+                  <button className="btn btn-outline btn-sm" onClick={() => { setScanStopped(false); setError(''); scanBounces(); }}>
+                    🔄 {t('santa.lookForBounces')}
+                  </button>
+                )}
                 <button className="btn btn-primary btn-sm" disabled={busy !== null} onClick={() => setConfirm({ kind: 'send', event })}>
                   {busy === `send-${event.id}` ? t('santa.sending') : `🎲 ${t('santa.drawAndSend')}`}
                 </button>
@@ -361,6 +470,7 @@ export default function SecretSanta() {
             </button>
           </div>
           {event.status === 'draft' && <p className="santa-hint">{t('santa.testHint', { count: event.participants.length })}</p>}
+          {event.status === 'draft' && toCheck(event).length > 0 && <p className="santa-hint">{t('santa.checkHint')}</p>}
         </div>
       ))}
 
@@ -568,15 +678,7 @@ export default function SecretSanta() {
 
       {confirm && (
         <SantaConfirmModal
-          title={confirm.kind === 'send'
-            ? t('santa.confirmSendTitle', { year: confirm.event.year })
-            : t('santa.confirmResendTitle', { name: confirm.participant.name })}
-          subject={confirm.event.subject}
-          people={confirm.kind === 'send' ? confirm.event.participants : [confirm.participant]}
-          warning={confirm.kind === 'send' ? t('santa.confirmSendWarning') : t('santa.confirmResendWarning', { name: confirm.participant.name })}
-          confirmLabel={confirm.kind === 'send'
-            ? t('santa.confirmSend', { count: confirm.event.participants.length })
-            : t('santa.confirmResend', { name: confirm.participant.name })}
+          {...confirmView(confirm)}
           busy={busy !== null}
           onConfirm={confirmed}
           onCancel={() => setConfirm(null)}

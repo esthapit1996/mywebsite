@@ -1958,6 +1958,17 @@ body {
   color: var(--warning);
 }
 
+.santa-status-bad {
+  color: var(--danger);
+}
+
+/* The mail server's answer when an address bounced */
+.santa-person-bounce {
+  color: var(--danger);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
 .santa-event-actions {
   padding-top: 12px;
   border-top: 1px solid var(--border);
@@ -2073,6 +2084,33 @@ body {
   max-height: 40vh;
   overflow-y: auto;
   list-style: none;
+}
+
+/* Address warnings in the confirm pop-up, above its main warning */
+.santa-confirm-note {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--warning);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.santa-confirm-note-error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.santa-confirm-people li:first-child {
+  border-top: none;
+}
+
+/* Secret Santa buttons that can't be used right now look it (e.g. Send while an address bounced) */
+.santa-event-actions .btn:disabled,
+.santa-person-state .btn:disabled,
+.santa-confirm .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .santa-confirm-people li {
